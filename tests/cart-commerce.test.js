@@ -1,24 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { SHOP_PRODUCTS, resolveProductOption } from '../src/data/shop-products.js';
+import { buildWhatsAppOrderMessage } from '../src/utils/whatsapp-order.js';
+import {
+  buildServiceEnquiryUrl,
+  isServiceEnquiry,
+  retailCartSummary,
+} from '../src/utils/retail-checkout.js';
+
 test('cart commerce: subtotal, shipping, and free courier goal gradient', () => {
-  const FREE_SHIPPING_THRESHOLD = 500;
-  const STANDARD_SHIPPING = 75;
-
   const calculateCartSummary = (items) => {
-    const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const shipping = subtotal >= FREE_SHIPPING_THRESHOLD || items.length === 0 ? 0 : STANDARD_SHIPPING;
-    const amountToFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-    const freeShippingPercent = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
-    const total = subtotal + shipping;
-
+    const summary = retailCartSummary(items);
     return {
-      subtotal,
-      shipping,
-      amountToFreeShipping,
-      freeShippingPercent,
-      total,
-      hasFreeCourier: shipping === 0 && items.length > 0,
+      ...summary,
+      hasFreeCourier: summary.shipping === 0 && summary.cartItems.length > 0,
     };
   };
 
@@ -106,4 +102,54 @@ test('cart state: quantity modifications and removal logic', () => {
   cart = updateQuantity(cart, 'aloe', '500g', 0);
   assert.equal(cart.length, 1);
   assert.equal(cart[0].selectedSize, '375g');
+});
+
+test('all bee-service catalogue entries are enquiry-only, including saved rows without category', () => {
+  const services = SHOP_PRODUCTS.filter((product) => product.category === 'Bee Services');
+  assert.equal(services.length, 5);
+  for (const product of services) {
+    assert.equal(isServiceEnquiry(product), true);
+    assert.equal(isServiceEnquiry({ id: product.id }), true);
+  }
+  const savedService = { id: 'bee-service-assessment', quantity: 1, price: 600 };
+  const summary = retailCartSummary([savedService]);
+  assert.deepEqual(summary.cartItems, []);
+  assert.equal(summary.total, 0);
+});
+
+test('a previously mixed R95 jar and R600 assessment keeps the R75 estimate in cart and WhatsApp', () => {
+  const group = SHOP_PRODUCTS.find((product) => product.id === 'pure-honey');
+  const jar = { ...resolveProductOption(group, '250g'), quantity: 1 };
+  const service = { id: 'bee-service-assessment', title: 'Site Assessment', quantity: 1, price: 600 };
+  assert.equal(jar.price, 95);
+  const summary = retailCartSummary([null, jar, service]);
+  assert.deepEqual(summary.cartItems, [jar]);
+  assert.equal(summary.subtotal, 95);
+  assert.equal(summary.shipping, 75);
+  assert.equal(summary.total, 170);
+  const message = buildWhatsAppOrderMessage(summary);
+  assert.match(message, /Shipping: R75/);
+  assert.match(message, /Estimated total: R170/);
+  assert.doesNotMatch(message, /Complimentary|Assessment|R600/);
+});
+
+test('courier threshold is unchanged: R499 pays R75; R500 qualifies for free courier', () => {
+  const service = { id: 'bee-service-tier-1', price: 3150, quantity: 1 };
+  for (const [price, expectedShipping] of [[499, 75], [500, 0]]) {
+    const summary = retailCartSummary([{ id: 'gift', price, quantity: 1 }, service]);
+    assert.equal(summary.subtotal, price);
+    assert.equal(summary.shipping, expectedShipping);
+    assert.equal(summary.total, price + expectedShipping);
+  }
+});
+
+test('the service link opens an enquiry draft, not an order or a payment link', () => {
+  const service = SHOP_PRODUCTS.find((product) => product.id === 'bee-service-assessment');
+  const link = new URL(buildServiceEnquiryUrl({ number: '27123456789', service }));
+  assert.equal(link.hostname, 'wa.me');
+  assert.equal(link.pathname, '/27123456789');
+  const draft = link.searchParams.get('text');
+  assert.match(draft, /Site Assessment/);
+  assert.match(draft, /confirm service availability/);
+  assert.doesNotMatch(draft, /Shipping|Please confirm payment|would like to place this order/i);
 });

@@ -16,11 +16,13 @@ import {
 import { WHATSAPP_NUMBER } from '../../../config/maintenance';
 import { buildWhatsAppOrderUrl } from '../../../utils/whatsapp-order';
 import { openPaystackCheckout, buildPostCheckoutWhatsAppUrl } from '../../../utils/paystack';
+import { FREE_SHIPPING_THRESHOLD, retailCartSummary } from '../../../utils/retail-checkout';
 
 export const Cart = ({
   isOpen,
   onClose,
-  cartItems = [],
+  cartItems: items = [],
+  savedServiceWasRemoved = false,
   onUpdateQuantity,
   onRemove,
   onClearCart,
@@ -57,21 +59,15 @@ export const Cart = ({
     };
   }, [isOpen, onClose]);
 
-  const FREE_SHIPPING_THRESHOLD = 500;
-  const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD || cartItems.length === 0 ? 0 : 75; // Free shipping over R500
-  const amountToFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-  const freeShippingPercent = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
-  const total = subtotal + shipping;
+  const { cartItems, subtotal, shipping, amountToFreeShipping, freeShippingPercent, total } =
+    retailCartSummary(items);
 
-  const whatsappOrderUrl = buildWhatsAppOrderUrl({
-    number: WHATSAPP_NUMBER,
-    cartItems,
-    shipping,
-    total,
-  });
+  const whatsappOrderUrl = cartItems.length
+    ? buildWhatsAppOrderUrl({ number: WHATSAPP_NUMBER, cartItems, shipping, total })
+    : undefined;
 
   const handlePaystackCheckout = () => {
+    if (!cartItems.length) return;
     if (!email || !email.includes('@')) {
       setEmailError('Please enter a valid email for your invoice and waybill tracking.');
       return;
@@ -221,6 +217,12 @@ export const Cart = ({
             </div>
           ) : (
             <>
+              {savedServiceWasRemoved && (
+                <p className="px-6 py-3 text-sm text-amber-200 bg-amber-500/10">
+                  Bee services from your saved bag are now separate enquiries. You can find them in
+                  the Bee Services collection. They won't affect your order or courier estimate.
+                </p>
+              )}
               {/* GOAL GRADIENT: COMPLIMENTARY COURIER PROGRESS METER */}
               {cartItems.length > 0 && (
                 <div className="px-8 py-4 bg-amber-500/[0.04] border-b border-amber-500/15 space-y-2">
@@ -423,14 +425,10 @@ export const Cart = ({
                   </div>
 
                   {/* Risk Reversal & Transit Reassurance */}
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/5 text-center">
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/5 text-center">
                     <div className="space-y-0.5">
                       <p className="text-[8px] font-black uppercase tracking-widest text-amber-400">Thermal Safe</p>
                       <p className="text-[8px] text-gray-500 uppercase tracking-tighter">Padded Transit</p>
-                    </div>
-                    <div className="space-y-0.5 border-x border-white/5">
-                      <p className="text-[8px] font-black uppercase tracking-widest text-amber-400">100% Raw</p>
-                      <p className="text-[8px] text-gray-500 uppercase tracking-tighter">Non-Irradiated</p>
                     </div>
                     <div className="space-y-0.5">
                       <p className="text-[8px] font-black uppercase tracking-widest text-amber-400">Tracked</p>

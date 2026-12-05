@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 
 import { resolveProductOption } from '../data/shop-products';
+import { isServiceEnquiry, retailCartItems } from '../utils/retail-checkout';
 
 const CartContext = createContext();
 const CART_STORAGE_KEY = 'golden-grace-cart';
@@ -21,7 +22,9 @@ const isSameLineItem = (item, id, selectedSize) =>
   item.id === id && item.selectedSize === selectedSize;
 
 export const CartProvider = ({ children }) => {
-  const [cart, setCart] = useState(readStoredCart);
+  const [savedCart] = useState(readStoredCart);
+  const [cart, setCart] = useState(() => retailCartItems(savedCart));
+  const savedServiceWasRemoved = savedCart.some(isServiceEnquiry);
 
   useEffect(() => {
     try {
@@ -32,7 +35,9 @@ export const CartProvider = ({ children }) => {
   }, [cart]);
 
   const addToCart = (product, selectedSize = product.sizes?.[0]) => {
+    if (isServiceEnquiry(product)) return false;
     const lineItem = resolveProductOption(product, selectedSize);
+    if (isServiceEnquiry(lineItem)) return false;
 
     setCart((prev) => {
       const exists = prev.find((item) => isSameLineItem(item, lineItem.id, selectedSize));
@@ -47,6 +52,7 @@ export const CartProvider = ({ children }) => {
 
       return [...prev, { ...lineItem, quantity: 1 }];
     });
+    return true;
   };
 
   const updateQuantity = (id, selectedSize, quantity) => {
@@ -68,7 +74,7 @@ export const CartProvider = ({ children }) => {
   const clearCart = () => setCart([]);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, updateQuantity, removeFromCart, clearCart }}>
+    <CartContext.Provider value={{ cart, addToCart, updateQuantity, removeFromCart, clearCart, savedServiceWasRemoved }}>
       {children}
     </CartContext.Provider>
   );

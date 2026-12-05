@@ -31,7 +31,7 @@ const Storefront = () => {
   const [initialLoading, setInitialLoading] = useState(true);
   const [showCart, setShowCart] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const { cart, addToCart, updateQuantity, removeFromCart, clearCart } = useCart();
+  const { cart, addToCart, updateQuantity, removeFromCart, clearCart, savedServiceWasRemoved } = useCart();
   const { view, navigate, transitioning } = useNavigation(VIEWS.HOME, 250);
 
   useEffect(() => {
@@ -45,8 +45,7 @@ const Storefront = () => {
   };
 
   const handleAddToCart = (product, selectedSize) => {
-    addToCart(product, selectedSize);
-    setShowCart(true);
+    if (addToCart(product, selectedSize)) setShowCart(true);
   };
 
   // --- RENDER ENGINE ---
@@ -126,6 +125,7 @@ const Storefront = () => {
             isOpen={showCart}
             onClose={() => setShowCart(false)}
             cartItems={cart}
+            savedServiceWasRemoved={savedServiceWasRemoved}
             onUpdateQuantity={updateQuantity}
             onRemove={removeFromCart}
             onClearCart={clearCart}

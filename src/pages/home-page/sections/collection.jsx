@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import SectionHeading from '../../../components/ui/section-heading';
 import OptimizedImage from '../../../components/ui/optimized-image';
-import { ShoppingBag, Star, Hexagon, ArrowRight, Sparkles, Bell } from 'lucide-react';
+import { ShoppingBag, Star, Hexagon, ArrowRight, Sparkles, Bell, MessageCircle } from 'lucide-react';
+import { WHATSAPP_NUMBER } from '../../../config/maintenance';
+import { buildServiceEnquiryUrl, isServiceEnquiry } from '../../../utils/retail-checkout';
 import WaitlistModal from '../../../components/ui/waitlist-modal';
 import { CATEGORIES } from '../../../data/constants';
 import { SHOP_PRODUCTS as PRODUCTS, matchesCategory, resolveProductOption } from '../../../data/shop-products';
@@ -18,7 +20,43 @@ const Collection = ({ onAddToCart }) => {
     setSelectedSizes((prev) => ({ ...prev, [productId]: size }));
   };
 
+  const renderServiceCard = (service) => (
+    <article
+      key={service.id}
+      data-product-id={service.id}
+      className="flex h-full flex-col rounded-[2rem] border border-white/10 bg-white/[0.02] p-5 md:p-6"
+    >
+      <div className="relative mb-5 aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-[#0a0a0a]">
+        <OptimizedImage
+          src={service.img}
+          fit="contain"
+          alt=""
+          className="h-full w-full object-contain p-4"
+        />
+      </div>
+      <p className="mb-2 text-xs font-bold uppercase tracking-widest text-amber-400">
+        Bee Services
+      </p>
+      <h4 className="mb-2 font-serif text-xl text-white">{service.title}</h4>
+      {service.tasteNotes && <p className="mb-3 text-sm text-gray-300">{service.tasteNotes}</p>}
+      <p className="mb-4 text-sm text-gray-300">
+        Guide price R{service.price}. Confirm availability and the fee before booking.
+      </p>
+      <a
+        aria-label={`Enquire about ${service.title} on WhatsApp`}
+        href={buildServiceEnquiryUrl({ number: WHATSAPP_NUMBER, service })}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-auto flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 text-center text-sm font-bold text-black hover:bg-white"
+      >
+        <MessageCircle aria-hidden="true" size={16} />
+        Enquire about this service
+      </a>
+    </article>
+  );
+
   const renderStandardCard = (product) => {
+    if (isServiceEnquiry(product)) return renderServiceCard(product);
     const activeSize = selectedSizes[product.id] || product.sizes[0];
     const selected = resolveProductOption(product, activeSize);
 
@@ -138,9 +176,6 @@ const Collection = ({ onAddToCart }) => {
               <span>Join Bloom Waitlist</span>
             </button>
           )}
-          <p className="text-[7.5px] text-gray-500 text-center uppercase tracking-wider">
-            ✓ 100% Raw • DFS194 Certified
-          </p>
         </div>
       </div>
     );
@@ -210,7 +245,7 @@ const Collection = ({ onAddToCart }) => {
         </div>
 
         {/* 3. DYNAMIC REAL ESTATE ADAPTATION */}
-        {filteredProducts.length === 1 ? (
+        {filteredProducts.length === 1 && !isServiceEnquiry(filteredProducts[0]) ? (
           /* CASE A: Single-item category (e.g. The Squeeze or The Gift) -> Master Showcase + Companion Shelf */
           <div className="space-y-16">
             {/* The Master Showcase Card */}
@@ -273,10 +308,6 @@ const Collection = ({ onAddToCart }) => {
                             <span className="text-gray-500 uppercase tracking-widest block font-bold">Vessel</span>
                             <span className="text-white font-medium">{singleSelected.vessel}</span>
                           </div>
-                          <div>
-                            <span className="text-gray-500 uppercase tracking-widest block font-bold">Standard</span>
-                            <span className="text-white font-medium">DFS194 Traceable • Cold-Pulled</span>
-                          </div>
                         </div>
 
                         {/* Size Selector */}
@@ -312,9 +343,6 @@ const Collection = ({ onAddToCart }) => {
                             <span>Add to Harvest Bag</span>
                             <ShoppingBag size={18} />
                           </button>
-                          <p className="text-[8px] text-gray-500 text-center uppercase tracking-widest">
-                            ✓ 100% Raw • Zero Glucose Adulteration • Fast Nationwide Courier
-                          </p>
                         </div>
                       </div>
                     </div>
@@ -394,9 +422,6 @@ const Collection = ({ onAddToCart }) => {
               </p>
               <h4 className="text-xl font-serif text-white">Harvest Matrix Comparison</h4>
             </div>
-            <span className="text-[9px] font-mono uppercase tracking-widest text-gray-500">
-              Free State Apiary Registry DFS194
-            </span>
           </div>
 
           <div className="grid grid-cols-4 gap-6 divide-x divide-white/5">
