@@ -1,6 +1,6 @@
 // scripts/release-to-main.mjs
 // Automated Production Release Script for Golden Grace Legacy & Honey
-// Synchronizes development -> preview -> main, runs quality gates, creates annotated tags, and pushes to origin.
+// Synchronizes dev -> preview -> main, runs quality gates, creates annotated tags, and pushes to origin.
 
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -52,7 +52,7 @@ async function main() {
   // 5. Update preview branch
   console.log('\n--- Promoting to preview branch ---');
   run('git checkout preview');
-  run('git merge development --ff-only');
+  run('git merge dev --ff-only');
   run('git push origin preview');
 
   // 6. Update main branch
@@ -75,7 +75,7 @@ async function main() {
   run(`git push origin ${tag}`);
 
   // 9. Return to development branch
-  run('git checkout development');
+  run('git checkout dev');
 
   console.log(`\n[SUCCESS] Production deployment to origin/main complete!`);
   console.log(`Tag ${tag} pushed to origin.`);

@@ -5,7 +5,7 @@
 > Vercel Production: [https://goldengracelegacy.vercel.app](https://goldengracelegacy.vercel.app)  
 > Staging & Preview: [https://golden-grace-legacy.vercel.app](https://golden-grace-legacy.vercel.app)
 
-[![Version](https://img.shields.io/badge/version-1.2.0-amber.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.0-amber.svg)](CHANGELOG.md)
 [![Test Coverage](https://img.shields.io/badge/branch_coverage-92.01%25-brightgreen.svg)](tests/)
 [![Security Gate](https://img.shields.io/badge/security-POPIA_Compliant-gold.svg)](docs/SECURITY_AND_POPIA_COMPLIANCE.md)
 [![Regulatory Code](https://img.shields.io/badge/DALRRD_Apiary-DFS194-blue.svg)](docs/SCHEMA_AND_RLS.sql)
@@ -94,7 +94,7 @@ All deployments to **`origin/main`** must adhere to the following governance pro
 
 ```mermaid
 flowchart LR
-    Dev["development branch<br/>(Active Work)"] -->|"Validate & Pass CI"| Prev["preview branch<br/>(Vercel Staging)"]
+    Dev["dev branch<br/>(Active Work)"] -->|"Validate & Pass CI"| Prev["preview branch<br/>(Vercel Staging)"]
     Prev -->|"Smoke Test & Approval"| Main["main branch<br/>(Production Canonical)"]
     Main -->|"Tag Creation"| Tag["Annotated Git Tag<br/>v1.x.x"]
     Main -->|"Release Notes"| Rel["CHANGELOG.md &<br/>RELEASE_LOG.md"]

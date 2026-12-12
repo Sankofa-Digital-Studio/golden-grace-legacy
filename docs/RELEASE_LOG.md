@@ -23,6 +23,10 @@ flowchart TD
     M4 --> M5["Milestone 5: v1.2.0 (Oct 23, 2026)<br/>Commercial Online Store Pivot & Paystack Instant Gateway"]
 ```
 
+## Pending release candidate v1.4.0
+
+The candidate includes reviewed catalogue imagery and retail checkout updates for product selection, cart handling, and WhatsApp handoff. Release evidence belongs on the GitHub release and the Vercel production deployment once both reference the accepted commit.
+
 ### Milestone Breakdown
 
 | Milestone & Version | Release Date | Git Head | Strategic Focus & Key Deliverables |
@@ -57,7 +61,7 @@ The automated validation suite executes the following five gates in sequence:
 
 ### Phase B: Git Branch Parity & Release Tagging
 
-- [x] **Branch Parity**: Verify that `development`, `preview`, and `main` branches are synchronized.
+- [x] **Branch Parity**: Verify that `dev`, `preview`, and `main` branches are synchronized.
 - [x] **Working Tree Cleanliness**: `git status` reports working tree clean.
 - [x] **Semantic Release Tag**:
   ```bash

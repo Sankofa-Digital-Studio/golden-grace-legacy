@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.0] - 2026-12-13
+
+### Added
+- Add reviewed catalogue images and retail checkout tests for quantity changes, pricing, and WhatsApp handoff.
+
+### Changed
+- Update collection and cart interactions and align the release script with `dev`, `preview`, and `main`.
+- Update production dependencies and run the full validation pipeline before publication.
+
 ## [1.3.0] - 2026-11-09
 
 ### Product Catalog Expansion & Service Portfolio Launch
