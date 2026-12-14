@@ -1,0 +1,32 @@
+changelog:
+  exclude:
+    labels:
+      - duplicate
+      - invalid
+      - wontfix
+    authors:
+      - dependabot
+  categories:
+    - title: Safety & Security
+      labels:
+        - security
+    - title: Features & Capabilities
+      labels:
+        - enhancement
+        - feature
+    - title: Bug Fixes
+      labels:
+        - bug
+    - title: UAT & Quality Assurance
+      labels:
+        - uat
+        - "uat:verified"
+    - title: Documentation & Governance
+      labels:
+        - documentation
+    - title: Dependencies & Maintenance
+      labels:
+        - dependencies
+    - title: Other Changes
+      labels:
+        - "*"

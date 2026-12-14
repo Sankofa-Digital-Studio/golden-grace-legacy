@@ -1,0 +1,39 @@
+name: UAT Finding / Verification Record
+description: Report a User Acceptance Testing finding or device verification result
+title: "[UAT] "
+labels: ["uat"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use synthetic test fixtures only. **Never include real user PII, real phone numbers,
+        client secrets, or unredacted personal screenshots.**
+  - type: input
+    id: candidate
+    attributes:
+      label: Candidate Version, Commit SHA, or Preview URL
+      placeholder: "v1.4.0 / abc1234 / https://golden-grace-legacy.vercel.app"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, OS & Browser / Runtime
+      placeholder: "Samsung Galaxy A14 (Android 14, Chrome) / iPhone 14 (iOS 18, Safari)"
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: Observed Finding & Expected Behavior
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy_confirmation
+    attributes:
+      label: Safety & POPIA Confirmation
+      options:
+        - label: I tested using synthetic data only and removed all PII, credentials, and precise personal locations.
+          required: true
+        - label: This report does not disclose an exploitable security vulnerability (report privately via SECURITY.md).
+          required: true

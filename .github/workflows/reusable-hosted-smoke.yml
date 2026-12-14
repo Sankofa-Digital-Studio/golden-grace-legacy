@@ -1,0 +1,63 @@
+name: Sankofa hosted smoke
+
+on:
+  workflow_call:
+    inputs:
+      base-url:
+        type: string
+        required: true
+      json-health-path:
+        type: string
+        required: false
+        default: ""
+      allowed-host-suffix:
+        type: string
+        required: false
+        default: ""
+
+permissions: {}
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Verify hosted routes
+        env:
+          BASE_URL: ${{ inputs.base-url }}
+          JSON_HEALTH_PATH: ${{ inputs.json-health-path }}
+          ALLOWED_HOST_SUFFIX: ${{ inputs.allowed-host-suffix }}
+        run: |
+          node --input-type=module <<'JS'
+          const base = new URL(process.env.BASE_URL);
+          const suffix = process.env.ALLOWED_HOST_SUFFIX;
+          if (base.protocol !== 'https:' || base.username || base.password || base.port) {
+            throw new Error('Expected HTTPS URL without credentials or custom port.');
+          }
+          if (suffix && !base.hostname.endsWith(suffix)) {
+            throw new Error('Hostname outside allowed suffix.');
+          }
+          async function check(path, isHealth = false) {
+            const url = new URL(path, base);
+            if (url.origin !== base.origin) throw new Error('Path escaped deployment origin.');
+            for (let attempt = 0; attempt < 3; attempt++) {
+              const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(12000) });
+              if (res.ok) {
+                if (isHealth && (await res.json())?.ok !== true) {
+                  throw new Error(`${path} did not return { ok: true }`);
+                }
+                if (!isHealth) await res.body?.cancel();
+                console.log(`${path} -> HTTP ${res.status}`);
+                return;
+              }
+              await res.body?.cancel();
+              if (res.status < 500 || attempt === 2) throw new Error(`${path} -> HTTP ${res.status}`);
+              await new Promise((r) => setTimeout(r, 1500));
+            }
+          }
+          const health = process.env.JSON_HEALTH_PATH;
+          await Promise.all([check('/'), ...(health ? [check(health, true)] : [])]);
+          JS
