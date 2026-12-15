@@ -48,6 +48,7 @@ export const loadPaystackScript = () => {
  * @param {string} [options.phone] Optional customer contact
  * @param {Function} options.onSuccess Callback on successful payment (reference)
  * @param {Function} [options.onClose] Callback on modal dismissal
+ * @param {Function} [options.onError] Callback when online payment is unavailable in production
  * @param {Function} [options.confirmFallback] Optional async/sync confirmation handler for simulated mode
  */
 export const openPaystackCheckout = async ({
@@ -57,6 +58,7 @@ export const openPaystackCheckout = async ({
   phone = '',
   onSuccess,
   onClose,
+  onError,
   confirmFallback,
 }) => {
   const publicKey =
@@ -105,8 +107,13 @@ export const openPaystackCheckout = async ({
     });
 
     handler.openIframe();
+  } else if (typeof window !== 'undefined' && Boolean(import.meta?.env?.PROD)) {
+    onError?.(
+      'Online card checkout is temporarily unavailable. Use Order via WhatsApp Concierge or try again shortly.'
+    );
+    onClose?.();
   } else {
-    // Development / Simulated Test Fallback
+    // Development / Automated Test Simulated Fallback (never reachable in browser PROD builds)
     console.info(
       `[Paystack Dev Mode] Simulated transaction for R${amountInRands} (Ref: ${reference})`
     );

@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWhatsAppOrderMessage, buildWhatsAppOrderUrl } from '../src/utils/whatsapp-order.js';
+import {
+  buildWhatsAppOrderMessage,
+  buildWhatsAppOrderUrl,
+  createWhatsAppDraftRef,
+} from '../src/utils/whatsapp-order.js';
 
 const order = {
   cartItems: [{ title: 'Aloe Reserve', selectedSize: '375g', quantity: 2, price: 145 }],
@@ -48,4 +52,16 @@ test('correctly handles multi-item carts and special characters safely', () => {
   assert.match(decoded, /1\. Honey & Comb "Reserve" — 375g × 1 \(R210\)/);
   assert.match(decoded, /2\. Creamed Blossom — 250g × 3 \(R285\)/);
   assert.match(decoded, /Estimated total: R545/);
+});
+
+test('createWhatsAppDraftRef and optional orderRef/deliveryArea omit street address', () => {
+  const ref = createWhatsAppDraftRef();
+  assert.match(ref, /^GG-WA-\d{6}$/);
+  const msg = buildWhatsAppOrderMessage({
+    ...order,
+    orderRef: ref,
+    deliveryArea: 'Virginia, Free State, 9430',
+  });
+  assert.match(msg, /Reference: GG-WA-\d{6}/);
+  assert.match(msg, /Delivery area: Virginia, Free State, 9430/);
 });

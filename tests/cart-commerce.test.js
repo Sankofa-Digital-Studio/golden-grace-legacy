@@ -5,8 +5,10 @@ import { SHOP_PRODUCTS, resolveProductOption } from '../src/data/shop-products.j
 import { buildWhatsAppOrderMessage } from '../src/utils/whatsapp-order.js';
 import {
   buildServiceEnquiryUrl,
+  formatZar,
   isServiceEnquiry,
   retailCartSummary,
+  validateDeliveryDetails,
 } from '../src/utils/retail-checkout.js';
 
 test('cart commerce: subtotal, shipping, and free courier goal gradient', () => {
@@ -152,4 +154,73 @@ test('the service link opens an enquiry draft, not an order or a payment link', 
   assert.match(draft, /Site Assessment/);
   assert.match(draft, /confirm service availability/);
   assert.doesNotMatch(draft, /Shipping|Please confirm payment|would like to place this order/i);
+});
+
+test('T01 pricing boundaries: integer-cent precision at R499.99, R500.00, R500.01, and 4->3 jars', () => {
+  const empty = retailCartSummary([]);
+  assert.equal(empty.canCheckout, false);
+  assert.equal(empty.totalCents, 0);
+
+  const justBelow = retailCartSummary([{ id: 'jar', price: 499.99, quantity: 1 }]);
+  assert.equal(justBelow.subtotalCents, 49999);
+  assert.equal(justBelow.shippingCents, 7500);
+  assert.equal(justBelow.totalCents, 57499);
+  assert.equal(formatZar(justBelow.total), 'R574.99');
+
+  const atThreshold = retailCartSummary([{ id: 'jar', price: 500, quantity: 1 }]);
+  assert.equal(atThreshold.subtotalCents, 50000);
+  assert.equal(atThreshold.shippingCents, 0);
+  assert.equal(atThreshold.totalCents, 50000);
+  assert.equal(formatZar(atThreshold.total), 'R500');
+
+  const above = retailCartSummary([{ id: 'jar', price: 500.01, quantity: 1 }]);
+  assert.equal(above.subtotalCents, 50001);
+  assert.equal(above.shippingCents, 0);
+  assert.equal(above.totalCents, 50001);
+  assert.equal(formatZar(above.total), 'R500.01');
+
+  const fourJars = retailCartSummary([{ id: 'jar-500', price: 130, quantity: 4 }]);
+  assert.equal(fourJars.subtotalCents, 52000);
+  assert.equal(fourJars.shippingCents, 0);
+  assert.equal(fourJars.totalCents, 52000);
+
+  const threeJars = retailCartSummary([{ id: 'jar-500', price: 130, quantity: 3 }]);
+  assert.equal(threeJars.subtotalCents, 39000);
+  assert.equal(threeJars.shippingCents, 7500);
+  assert.equal(threeJars.totalCents, 46500);
+});
+
+test('delivery validation accepts valid SA addresses and rejects incomplete or unsupported ones', () => {
+  const valid = validateDeliveryDetails({
+    name: 'Naledi Khumalo',
+    email: 'naledi@example.co.za',
+    mobile: '079 430 1648',
+    street: '14 Jan Cilliers St',
+    suburb: 'Virginia Central',
+    town: 'Virginia',
+    province: 'Free State',
+    postalCode: '9430',
+  });
+  assert.equal(valid.valid, true);
+  assert.equal(valid.normalized.postalCode, '9430');
+
+  const invalid = validateDeliveryDetails({
+    name: 'A',
+    email: 'bad-email',
+    mobile: '123',
+    street: '1',
+    suburb: '',
+    town: '',
+    province: 'Lesotho',
+    postalCode: '94',
+  });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.name);
+  assert.ok(invalid.errors.email);
+  assert.ok(invalid.errors.mobile);
+  assert.ok(invalid.errors.street);
+  assert.ok(invalid.errors.suburb);
+  assert.ok(invalid.errors.town);
+  assert.ok(invalid.errors.province);
+  assert.ok(invalid.errors.postalCode);
 });
