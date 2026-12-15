@@ -9,9 +9,16 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: dark;
+    scrollbar-width: thin;
+    scrollbar-color: #222 #050505;
+  }
+
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 5.5rem;
+    scrollbar-gutter: stable;
   }
 
   html,
@@ -24,6 +31,12 @@
     color: #ffffff;
     font-family: 'Inter', sans-serif;
     -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
   h1,
@@ -68,19 +81,21 @@
   }
 }
 
-/* --- CUSTOM SCROLLBAR --- */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #050505;
-}
-::-webkit-scrollbar-thumb {
-  background: #222;
-  border-radius: 10px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #f59e0b;
+/* --- CUSTOM SCROLLBAR (Legacy WebKit Fallback) --- */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #050505;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #222;
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #f59e0b;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -112,17 +127,6 @@
   }
   100% {
     transform: scale(1);
-  }
-}
-
-@keyframes bee-fly-away {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(100px, -100px) rotate(45deg);
-    opacity: 0;
   }
 }
 
@@ -212,18 +216,6 @@
   animation: wave 1s ease-in-out infinite;
 }
 
-@keyframes compass-float {
-  0%,
-  100% {
-    transform: translateY(-4px);
-  }
-  50% {
-    transform: translateY(4px);
-  }
-}
-.animate-compass-float {
-  animation: compass-float 3s ease-in-out infinite;
-}
 @keyframes compass-float {
   0%,
   100% {

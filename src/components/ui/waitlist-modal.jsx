@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Bell, CheckCircle2, Sparkles, Send } from 'lucide-react';
 
 /**
@@ -6,22 +6,24 @@ import { X, Bell, CheckCircle2, Sparkles, Send } from 'lucide-react';
  * Pre-order waitlist for limited/seasonal varietals like Highland Cosmos.
  */
 export const WaitlistModal = ({ isOpen, onClose, product }) => {
+  const dialogRef = useRef(null);
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose?.();
-      }
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
+    const el = dialogRef.current;
+    if (!el) return undefined;
+    if (isOpen && !el.open) {
+      el.showModal?.();
+    } else if (!isOpen && el.open) {
+      el.close?.();
     }
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+    return () => {
+      if (el.open) el.close?.();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -66,18 +68,19 @@ export const WaitlistModal = ({ isOpen, onClose, product }) => {
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      closedby="any"
       aria-labelledby="waitlist-title"
-      className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose?.();
+      }}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) onClose?.();
+      }}
+      className="fixed inset-0 z-[1000] m-0 max-w-none max-h-none w-screen h-screen bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto border-0"
     >
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
-        onClick={onClose}
-      />
-
       {/* Modal Dialog */}
       <div className="relative w-full max-w-md bg-[#0a0a0a] border border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl z-10 animate-fade-in-up">
         <button
@@ -171,7 +174,7 @@ export const WaitlistModal = ({ isOpen, onClose, product }) => {
           </form>
         )}
       </div>
-    </div>
+    </dialog>
   );
 };
 

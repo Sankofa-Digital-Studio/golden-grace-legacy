@@ -11,19 +11,20 @@ import { VIDEO_CHAPTERS } from '../../data/constants';
  * Fix: Resolved syntax error and aligned with named export conventions.
  */
 export const VideoModal = ({ videoSrc, poster, onClose }) => {
+  const dialogRef = useRef(null);
   const videoRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [progress, setProgress] = useState(0);
   const [activeChapter, setActiveChapter] = useState(VIDEO_CHAPTERS[0]);
 
-  // INDUSTRIAL RULE: Prevent background scroll when immersive is active
   useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
+    const el = dialogRef.current;
+    if (el && !el.open) {
+      el.showModal?.();
+    }
     return () => {
-      document.body.style.overflow = 'unset';
-      document.documentElement.style.overflow = 'unset';
+      if (el?.open) el.close?.();
     };
   }, []);
 
@@ -45,7 +46,7 @@ export const VideoModal = ({ videoSrc, poster, onClose }) => {
     setProgress((current / duration) * 100);
 
     // Dynamic Chapter Tracking: Finds the most recent chapter based on current time
-    const currentChapter = [...VIDEO_CHAPTERS].reverse().find((c) => current >= c.time);
+    const currentChapter = VIDEO_CHAPTERS.findLast((c) => current >= c.time);
     if (currentChapter && currentChapter.id !== activeChapter.id) {
       setActiveChapter(currentChapter);
     }
@@ -58,7 +59,19 @@ export const VideoModal = ({ videoSrc, poster, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[1000] bg-black/98 backdrop-blur-3xl flex flex-col items-center justify-center p-0 md:p-6 overflow-hidden animate-in fade-in duration-700">
+    <dialog
+      ref={dialogRef}
+      closedby="any"
+      aria-label="Golden Grace Harvest Documentary"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose?.();
+      }}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) onClose?.();
+      }}
+      className="fixed inset-0 z-[1000] m-0 max-w-none max-h-none w-screen h-screen bg-black/98 backdrop-blur-3xl flex flex-col items-center justify-center p-0 md:p-6 overflow-hidden border-0 animate-in fade-in duration-700"
+    >
       {/* 1. THE VIEWPORT CONTAINER */}
       <div className="relative w-full h-full md:max-w-5xl md:h-auto md:aspect-video bg-black rounded-none md:rounded-[2.5rem] overflow-hidden shadow-2xl border border-white/5 group">
         <video
@@ -182,6 +195,6 @@ export const VideoModal = ({ videoSrc, poster, onClose }) => {
           <span className="text-xs font-bold tracking-[0.3em] uppercase">Return to Site</span>
         </button>
       </div>
-    </div>
+    </dialog>
   );
 };

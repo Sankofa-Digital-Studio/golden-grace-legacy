@@ -1,6 +1,6 @@
 # Internal Executive Briefing & Strategic Growth Roadmap
 
-**To**: thosontula@gmail.com  
+**To**: sankofa.digital.studios@gmail.com  
 **From**: Lead Systems & Growth Engineering, Sankofa Digital Studio  
 **Date**: 21 October 2026  
 **Subject**: Executive Briefing: 2026/2027 Architectural Modernization, Test Coverage Hardening, Commercial UX Assessment & 30-Point Action Plan  
@@ -16,7 +16,7 @@ Over the course of this optimization cycle, the Golden Grace Legacy & Honey code
 
 ### Key Achievements:
 1. **Modular Architecture & Clean Separation of Concerns**:
-   - Decoupled pure catalog data contracts ([`src/data/catalog.js`](file:///c:/Users/thoso/Sankofa_mvp/goldengracelegacy/golden-grace-honey/src/data/catalog.js)) from UI/presentation components ([`src/data/constants.jsx`](file:///c:/Users/thoso/Sankofa_mvp/goldengracelegacy/golden-grace-honey/src/data/constants.jsx)). Data is now 100% tree-shakeable, SSR/Edge-compatible, and natively testable in pure Node.js without JSX overhead.
+   - Decoupled pure catalog data contracts ([`src/data/catalog.js`](../src/data/catalog.js)) from UI/presentation components ([`src/data/constants.jsx`](../src/data/constants.jsx)). Data is now 100% tree-shakeable, SSR/Edge-compatible, and natively testable in pure Node.js without JSX overhead.
    - Established standard barrel export interfaces across utilities, UI components, layout, common components, and hooks without breaking existing consumers.
 2. **Dead Code Elimination & Asset Pruning**:
    - Removed 17 obsolete, duplicate, and unreferenced prototype components (`recipes-page.jsx`, `reviews-page.jsx`, `featured-recipes.jsx`, `featured-reviews.jsx`, `featured-gifts.jsx`, `founder.jsx`, `education-hub.jsx` section duplicate, `breadcrumbs.jsx`, `impact-tracker.jsx`, `image-modal.jsx`, `modal.jsx`, `toast.jsx`, `video-modal-common.jsx`, `container.jsx`, `section.jsx`, `product-card.jsx`, `useScrollLock.js`).
@@ -24,11 +24,11 @@ Over the course of this optimization cycle, the Golden Grace Legacy & Honey code
    - Purged dead asset references from static baseline (reduced approved gaps from 5 to 4).
    - CSS production distribution bundle reduced by **5.8%** (`78.51 kB` ➔ `73.99 kB`), eliminating unused utility classes.
 3. **Historical Archival & Permanent Audit Trail**:
-   - Preserved all historical planning documents, prototypes, and one-off scripts under [`archive/2026-10/`](file:///c:/Users/thoso/Sankofa_mvp/goldengracelegacy/golden-grace-honey/archive/2026-10/).
-   - Documented a complete ledger in [`archive/2026-10/AUDIT_TRAIL.md`](file:///c:/Users/thoso/Sankofa_mvp/goldengracelegacy/golden-grace-honey/archive/2026-10/AUDIT_TRAIL.md).
+   - Preserved all historical planning documents, prototypes, and one-off scripts under [`archive/2026-10/`](../archive/2026-10/).
+   - Documented a complete ledger in [`archive/2026-10/AUDIT_TRAIL.md`](../archive/2026-10/AUDIT_TRAIL.md).
 4. **Universal Route Navigation & Tactile Feedback**:
    - Added sticky, high-contrast backward navigation headers (`<ArrowLeft /> Return to Storefront`) and bottom return actions to **every single sub-view**: `StoryPage`, `EducationHub`, and `GiftsPage`.
-   - Engineered the ambient luxury [`TopProgressBar`](file:///c:/Users/thoso/Sankofa_mvp/goldengracelegacy/golden-grace-honey/src/components/common/top-progress-bar.jsx) (`z-[200]`, amber-gold gradient glow) combined with a calibrated `250ms` view transition overlay.
+   - Engineered the ambient luxury [`TopProgressBar`](../src/components/common/top-progress-bar.jsx) (`z-[200]`, amber-gold gradient glow) combined with a calibrated `250ms` view transition overlay.
    - Synchronized single-page navigation with browser history (`history.pushState` with `#full-story`, `#education`, `#gifts` hashes) and native `popstate` listeners, allowing the browser's native Back/Forward buttons and mobile edge-swipe gestures to function smoothly.
 5. **Resolution of Dead Clicks & Broken Pathways**:
    - `GiftsPage`: Connected "Request Catalogue" to prefilled WhatsApp concierge and "Build Your Hamper" to the Storefront collection.

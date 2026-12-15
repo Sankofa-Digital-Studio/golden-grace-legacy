@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX, Info } from 'lucide-react';
 import OptimizedImage from '../ui/optimized-image';
 const BioAcousticHum = () => {
@@ -6,9 +6,52 @@ const BioAcousticHum = () => {
   const audioCtx = useRef(null);
   const oscillator = useRef(null);
   const gainNode = useRef(null);
+  const stopTimerRef = useRef(null);
+
+  const teardownAudio = useCallback(() => {
+    if (stopTimerRef.current) {
+      clearTimeout(stopTimerRef.current);
+      stopTimerRef.current = null;
+    }
+    try {
+      if (gainNode.current && audioCtx.current) {
+        gainNode.current.gain.cancelScheduledValues(audioCtx.current.currentTime);
+        gainNode.current.gain.setValueAtTime(0, audioCtx.current.currentTime);
+      }
+    } catch {
+      // Ignore audio teardown errors on closed contexts
+    }
+    try {
+      oscillator.current?.stop();
+    } catch {
+      // Already stopped
+    }
+    try {
+      oscillator.current?.disconnect();
+    } catch {
+      // Ignore disconnect errors
+    }
+    try {
+      gainNode.current?.disconnect();
+    } catch {
+      // Ignore disconnect errors
+    }
+    try {
+      audioCtx.current?.suspend?.();
+      audioCtx.current?.close?.();
+    } catch {
+      // Ignore context close errors
+    }
+    oscillator.current = null;
+    gainNode.current = null;
+    audioCtx.current = null;
+  }, []);
+
+  useEffect(() => () => teardownAudio(), [teardownAudio]);
 
   const toggleAudio = () => {
     if (!isPlaying) {
+      teardownAudio();
       audioCtx.current = new (window.AudioContext || window.webkitAudioContext)();
       oscillator.current = audioCtx.current.createOscillator();
       gainNode.current = audioCtx.current.createGain();
@@ -21,9 +64,13 @@ const BioAcousticHum = () => {
       oscillator.current.start();
       setIsPlaying(true);
     } else {
-      if (gainNode.current) {
+      if (gainNode.current && audioCtx.current) {
         gainNode.current.gain.linearRampToValueAtTime(0, audioCtx.current.currentTime + 0.5);
-        setTimeout(() => { oscillator.current?.stop(); audioCtx.current?.close(); }, 500);
+        stopTimerRef.current = setTimeout(() => {
+          teardownAudio();
+        }, 500);
+      } else {
+        teardownAudio();
       }
       setIsPlaying(false);
     }

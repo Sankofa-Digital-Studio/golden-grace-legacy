@@ -1,89 +1,98 @@
 // public/sw.js
-// Golden Grace Legacy & Honey - Offline Service Worker for 3G/Low-Bandwidth Resilience
+// Golden Grace Legacy & Honey - Hardened Offline Service Worker
 
-const CACHE_NAME = 'golden-grace-v1';
-const PRECACHE_ASSETS = [
-  '/',
-  '/index.html',
-  '/favicon.svg',
-  '/manifest.webmanifest',
-];
+const STATIC_CACHE = 'golden-grace-static-v2';
+const RUNTIME_CACHE = 'golden-grace-runtime-v2';
+const ACTIVE_CACHES = new Set([STATIC_CACHE, RUNTIME_CACHE]);
 
-// Install event - precache shell
+const PRECACHE_ASSETS = ['/', '/index.html', '/favicon.svg', '/site.webmanifest'];
+
+const OFFLINE_FALLBACK_HTML =
+  '<!doctype html><html lang="en-ZA"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline • Golden Grace</title><body style="background:#050505;color:#fff;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center"><main><h1 style="color:#f59e0b;margin:0 0 12px">Offline Reserve</h1><p style="color:#d1d5db;max-width:420px;margin:0">Reconnect to complete checkout or refresh the Golden Grace harvest catalogue.</p></main></body></html>';
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_ASSETS);
-    }).then(() => self.skipWaiting())
-  );
+  event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(PRECACHE_ASSETS)));
 });
 
-// Activate event - clean old caches
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((cacheNames) =>
+        Promise.all(
+          cacheNames.filter((name) => !ACTIVE_CACHES.has(name)).map((name) => caches.delete(name))
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch event - Network-first with cache fallback for pages, Cache-first for images
+function isStaticAssetPath(pathname) {
+  return (
+    pathname.startsWith('/assets/') ||
+    pathname.startsWith('/images/') ||
+    /\.(?:webp|svg|png|jpe?g|ico)$/i.test(pathname)
+  );
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip cross-origin or unsupported schemes
-  if (request.method !== 'GET' || !url.protocol.startsWith('http')) {
+  if (
+    request.method !== 'GET' ||
+    !url.protocol.startsWith('http') ||
+    url.origin !== self.location.origin ||
+    url.hostname.endsWith('supabase.co') ||
+    url.pathname.startsWith('/api/')
+  ) {
     return;
   }
 
-  // Cache-first for static image assets
-  if (url.pathname.startsWith('/images/') || url.pathname.endsWith('.webp') || url.pathname.endsWith('.svg')) {
+  if (request.mode === 'navigate') {
     event.respondWith(
-      caches.match(request).then((cachedResponse) => {
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-        return fetch(request).then((networkResponse) => {
+      fetch(request)
+        .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, responseToCache);
-            });
+            const copy = networkResponse.clone();
+            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
           }
           return networkResponse;
-        }).catch(() => caches.match('/favicon.svg'));
-      })
+        })
+        .catch(async () => {
+          const cached = (await caches.match(request)) || (await caches.match('/'));
+          return (
+            cached ||
+            new Response(OFFLINE_FALLBACK_HTML, {
+              status: 503,
+              headers: { 'Content-Type': 'text/html; charset=utf-8' },
+            })
+          );
+        })
     );
     return;
   }
 
-  // Network-first for HTML and API
-  event.respondWith(
-    fetch(request)
-      .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseToCache);
-          });
-        }
-        return networkResponse;
+  if (isStaticAssetPath(url.pathname)) {
+    event.respondWith(
+      caches.match(request).then((cachedResponse) => {
+        if (cachedResponse) return cachedResponse;
+        return fetch(request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              const copy = networkResponse.clone();
+              caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+            }
+            return networkResponse;
+          })
+          .catch(() => caches.match('/favicon.svg'));
       })
-      .catch(() => {
-        return caches.match(request).then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          if (request.headers.get('accept')?.includes('text/html')) {
-            return caches.match('/');
-          }
-          return null;
-        });
-      })
-  );
+    );
+  }
 });

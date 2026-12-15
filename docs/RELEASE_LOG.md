@@ -5,9 +5,9 @@
 **Canonical Production URL**: [https://goldengracelegacy.co.za](https://goldengracelegacy.co.za)  
 **Production Vercel Canonical**: [https://goldengracelegacy.vercel.app](https://goldengracelegacy.vercel.app)  
 **Staging & Preview Deployment**: [https://golden-grace-legacy.vercel.app](https://golden-grace-legacy.vercel.app)  
-**Current Active Version**: `v1.2.0`  
-**Latest Production Commit**: `b9ecebf`  
-**Last Verified Date**: 23 October 2026 (Audited 27 October 2026)
+**Current Active Version**: `v1.4.1`  
+**Latest Production Commit**: `57cc6cc` (pending PR #36)  
+**Last Verified Date**: 15 December 2026
 
 ---
 
@@ -35,6 +35,7 @@ The candidate includes reviewed catalogue imagery and retail checkout updates fo
 | **v1.0.1 - v1.0.2** | 2026-01-14 – 2026-07-15 | `970602b` | **Interactive Authenticity & Sensory Suite**: Viscosity physics simulator (`ViscosityPour`), bio-acoustic hive hum (`TerroirCompass`), DALRRD DFS194 regulatory certification display, animated marquee trust bar, 3 empirical purity tests (Thumb, Water, Heat), Forager narrative loader. |
 | **v1.1.0** | 2026-10-20 | `ce3ca1a` | **Storefront Re-Architecture & Sovereign Hierarchy**: Elevation of *Golden Grace Legacy* as primary parent brand with *Honey* as luxury product line; 1Grid custom domain integration (`goldengracelegacy.co.za`); official email routing (`info@` and `grace@goldengracelegacy.co.za`); Kingdom Nexus terroir telemetry. |
 | **v1.1.1** | 2026-10-21 | `ec942cd` | **Universal Navigation, Bandwidth Gating & Quality Gates**: Ambient `TopProgressBar` (250ms transition), sticky backward navigation headers, browser history synchronization (`pushState`/`popstate`), bandwidth adaptive gating (`shouldDisableAutoplay`), high-contrast honeycomb favicon suite, pure catalog decoupling, 100% line coverage test suite. |
+| **v1.4.1** | 2026-12-15 | `PR #36` | **Sankofa Release Governance, Security, PWA & Web Guidance Hardening**: Added repository security/community governance and SSRF-safe smoke workflow, relocated internal HTML tools out of `public/`, added CSP & SW cache headers, upgraded modals to native `<dialog>`, hardened `public/sw.js` & `site.webmanifest`, removed initial splash curtain, added Web Audio teardown, and hardened `SCHEMA_AND_RLS.sql`. |
 | **v1.2.0** | 2026-10-23 | `b9ecebf` | **Commercial Online Store Pivot**: Instant 1-Click Paystack Gateway (Card, Capitec Pay, Apple Pay), sticky mobile Add-to-Bag bar, live batch scarcity countdown meters, post-checkout automated WhatsApp waybill hook, Free State Terroir Sampling Duo, PWA offline service worker, Google Rich Snippets structured data, seasonal waitlist modal, restoration of 17 modular Sankofa components, 25 high-resolution harvest media assets. |
 
 ---

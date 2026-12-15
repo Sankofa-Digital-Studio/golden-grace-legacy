@@ -85,6 +85,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
     payment_reference VARCHAR(128),              -- Paystack reference or manual EFT tag
     
     -- POPIA Compliant Field-Level Cryptography & Blind Indexing
+    -- NOTE: Once server-side Edge Function vaulting is active, store masked egress values in plaintext columns
+    -- and rely on encrypted_* + *_blind_index columns for exact-match queries and zero-plaintext-PII backups.
     customer_email VARCHAR(255) NOT NULL,
     customer_phone VARCHAR(32) NOT NULL,
     encrypted_phone TEXT,                        -- Format: 'enc:v1:<iv>:<ciphertext>'
@@ -243,7 +245,7 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 
 DROP TRIGGER IF EXISTS trg_order_paid_inventory ON public.orders;
 CREATE TRIGGER trg_order_paid_inventory
@@ -321,19 +323,32 @@ USING (
     (current_setting('request.jwt.claim.role', true) = 'service_role')
 );
 
--- ORDER ITEMS: Public Insert Allowed during Order Creation
+-- ORDER ITEMS: Public Insert Allowed only for Pending Orders during Creation
 DROP POLICY IF EXISTS "Public can insert order items" ON public.order_items;
 CREATE POLICY "Public can insert order items"
 ON public.order_items FOR INSERT
-WITH CHECK (quantity > 0 AND unit_price >= 0);
+WITH CHECK (
+    quantity > 0 AND
+    unit_price >= 0 AND
+    EXISTS (
+        SELECT 1 FROM public.orders o
+        WHERE o.id = order_items.order_id AND o.status = 'pending'
+    )
+);
 
--- ORDER ITEMS: Viewable by service role or order owners
+-- ORDER ITEMS: Viewable by service role or authenticated order owners
 DROP POLICY IF EXISTS "View order items" ON public.order_items;
 CREATE POLICY "View order items"
 ON public.order_items FOR SELECT
 USING (
     current_setting('request.jwt.claim.role', true) = 'service_role' OR
-    EXISTS (SELECT 1 FROM public.orders o WHERE o.id = order_items.order_id AND o.customer_email = auth.jwt() ->> 'email')
+    (
+        auth.uid() IS NOT NULL AND
+        EXISTS (
+            SELECT 1 FROM public.orders o
+            WHERE o.id = order_items.order_id AND o.customer_email = auth.jwt() ->> 'email'
+        )
+    )
 );
 
 -- WAITLIST LEADS: Public Insert Allowed
