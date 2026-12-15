@@ -48,6 +48,7 @@ export const loadPaystackScript = () => {
  * @param {string} [options.phone] Optional customer contact
  * @param {Function} options.onSuccess Callback on successful payment (reference)
  * @param {Function} [options.onClose] Callback on modal dismissal
+ * @param {Function} [options.confirmFallback] Optional async/sync confirmation handler for simulated mode
  */
 export const openPaystackCheckout = async ({
   email,
@@ -56,6 +57,7 @@ export const openPaystackCheckout = async ({
   phone = '',
   onSuccess,
   onClose,
+  confirmFallback,
 }) => {
   const publicKey =
     (typeof import.meta !== 'undefined' && import.meta.env?.VITE_PAYSTACK_PUBLIC_KEY) ||
@@ -105,12 +107,17 @@ export const openPaystackCheckout = async ({
     handler.openIframe();
   } else {
     // Development / Simulated Test Fallback
-    console.info(`[Paystack Dev Mode] Simulated transaction for R${amountInRands} (Ref: ${reference})`);
-    const confirmSimulated = typeof window !== 'undefined' && typeof window.confirm === 'function'
-      ? window.confirm(
-          `[Paystack Test Gateway]\n\nAmount: R${amountInRands}.00 (ZAR)\nCustomer: ${email}\n\nClick OK to simulate successful Paystack card/EFT payment.`
-        )
-      : true;
+    console.info(
+      `[Paystack Dev Mode] Simulated transaction for R${amountInRands} (Ref: ${reference})`
+    );
+    const confirmSimulated =
+      typeof confirmFallback === 'function'
+        ? await confirmFallback({ email, amountInRands, reference })
+        : typeof window !== 'undefined' && typeof window.confirm === 'function'
+          ? window.confirm(
+              `[Paystack Test Gateway]\n\nAmount: R${amountInRands}.00 (ZAR)\nCustomer: ${email}\n\nClick OK to simulate successful Paystack card/EFT payment.`
+            )
+          : true;
 
     if (confirmSimulated) {
       onSuccess?.({

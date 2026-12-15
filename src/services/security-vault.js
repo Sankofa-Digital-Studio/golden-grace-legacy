@@ -3,9 +3,26 @@
 // Universal implementation (Node.js 18+, Modern Browsers, Vercel Edge).
 // Zero external dependencies. Uses W3C standard Web Cryptography API.
 
+// Development/offline simulation fallback keys ONLY.
+// Production encryption, blind indexing, and Digital Wax Seal signing must run server-side (e.g., Supabase Edge Functions) with server environment secrets.
 const DEFAULT_VAULT_KEY = 'gg-legacy-vault-master-key-2026-dfs194';
 const DEFAULT_PEPPER_KEY = 'gg-legacy-blind-index-pepper-welkom';
 const DEFAULT_TRACKING_KEY = 'gg-legacy-ephemeral-grant-secret-key';
+
+let warnedProdDefaultKey = false;
+function warnIfBrowserProdDefault(secret, fallback) {
+  if (
+    !warnedProdDefaultKey &&
+    secret === fallback &&
+    typeof window !== 'undefined' &&
+    import.meta?.env?.PROD
+  ) {
+    warnedProdDefaultKey = true;
+    console.warn(
+      '[SecurityVault] Demo fallback key used in browser PROD build; move sealing/encryption to a server Edge Function.'
+    );
+  }
+}
 
 /**
  * Universal binary to Base64 encoder.
@@ -110,6 +127,7 @@ export function timingSafeEqual(a, b) {
  * @returns {Promise<CryptoKey>}
  */
 export async function deriveAesGcmKey(secretString = DEFAULT_VAULT_KEY) {
+  warnIfBrowserProdDefault(secretString, DEFAULT_VAULT_KEY);
   const enc = new TextEncoder();
   const rawDigest = await globalThis.crypto.subtle.digest(
     'SHA-256',
@@ -130,6 +148,7 @@ export async function deriveAesGcmKey(secretString = DEFAULT_VAULT_KEY) {
  * @returns {Promise<CryptoKey>}
  */
 export async function deriveHmacKey(secretString = DEFAULT_PEPPER_KEY) {
+  warnIfBrowserProdDefault(secretString, DEFAULT_PEPPER_KEY);
   const enc = new TextEncoder();
   return globalThis.crypto.subtle.importKey(
     'raw',

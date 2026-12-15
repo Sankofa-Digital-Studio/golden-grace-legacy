@@ -12,7 +12,6 @@ import FilmGrain from './components/ui/film-grain';
 import ScrollToTop from './components/common/scroll-to-top';
 import WhatsAppWidget from './components/common/whatsapp-widget';
 import ErrorBoundary from './components/common/error-boundary';
-import ForagerLoader from './components/common/forager-loader';
 import TopProgressBar from './components/common/top-progress-bar';
 import StickyMobileCartBar from './components/ui/sticky-mobile-cart-bar';
 import PWAInstallBanner from './components/common/pwa-install-banner';
@@ -28,7 +27,6 @@ const EducationHub = lazy(() => import('./pages/education-page'));
 const GiftsPage = lazy(() => import('./pages/gifts-page'));
 
 const Storefront = () => {
-  const [initialLoading, setInitialLoading] = useState(true);
   const [showCart, setShowCart] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const { cart, addToCart, updateQuantity, removeFromCart, clearCart, savedServiceWasRemoved } = useCart();
@@ -66,7 +64,6 @@ const Storefront = () => {
 
   return (
     <ErrorBoundary>
-      {initialLoading && <ForagerLoader onComplete={() => setInitialLoading(false)} />}
       <div className="bg-[#050505] min-h-screen text-white font-sans selection:bg-amber-500 selection:text-black relative">
         <SpeedInsights />
         <Analytics />
@@ -92,7 +89,7 @@ const Storefront = () => {
         )}
 
         {/* 2. LAYOUT ELEMENTS */}
-        <div>
+        <div inert={showCart ? true : undefined}>
           <Navbar
             isScrolled={isScrolled}
             activePage={view}

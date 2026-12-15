@@ -10,8 +10,8 @@
 [![Security Gate](https://img.shields.io/badge/security-POPIA_Compliant-gold.svg)](docs/SECURITY_AND_POPIA_COMPLIANCE.md)
 [![Regulatory Code](https://img.shields.io/badge/DALRRD_Apiary-DFS194-blue.svg)](docs/SCHEMA_AND_RLS.sql)
 [![B-BBEE](https://img.shields.io/badge/B--BBEE-Level_1_Compliant-emerald.svg)](docs/ARCHITECTURE_AND_USER_FLOW.md)
-[![Framework](https://img.shields.io/badge/Vite-7.2-646CFF.svg)](package.json)
-[![React](https://img.shields.io/badge/React-19.0-61DAFB.svg)](package.json)
+[![Framework](https://img.shields.io/badge/Vite-8.4-646CFF.svg)](package.json)
+[![React](https://img.shields.io/badge/React-19.3-61DAFB.svg)](package.json)
 
 ---
 
@@ -22,7 +22,7 @@
 The application is engineered strictly around commercial sales conversion. All educational, botanical, biological enzyme, and heritage narratives function as sovereign authority anchors that channel visitors into product selection and frictionless checkout.
 
 ### Core Product Suites
-1. **The Honey Reserve (Retail Retail Line)**:
+1. **The Honey Reserve (Retail Line)**:
    - *Aloe Ferox Reserve* (Welkom Central Aloe, Hexagonal Glass)
    - *Veld Wildflower* (Northern Belt Multi-Floral, BPA-Free Squeeze)
    - *Highland Cosmos Reserve* (Late Summer Bloom, Strictly Limited)
@@ -44,6 +44,7 @@ The application is engineered strictly around commercial sales conversion. All e
 * **Google Star Rating Rich Snippets** ([`index.html`](index.html)): Embedded JSON-LD schema supporting Schema.org `Store`, `Product`, and `AggregateRating` (4.9/5 stars).
 
 ### B. Enterprise Security & POPIA Vault (Top 3% Mitigators)
+*(Note: Browser-imported [`src/services/security-vault.js`](src/services/security-vault.js) defaults support local/offline simulation and testing. Production field encryption, blind indexing, and Digital Wax Seal signing must execute server-side in Edge Functions using environment secrets.)*
 * **Field-Level Envelope Encryption (AES-256-GCM)** ([`src/services/security-vault.js`](src/services/security-vault.js)): Customer mobile numbers, physical addresses, and corporate notes are encrypted at rest with fresh 96-bit IVs before touching PostgreSQL. Leaked database backups contain zero plaintext PII.
 * **Deterministic Blind Indexing (HMAC-SHA256)** ([`src/services/security-vault.js`](src/services/security-vault.js)): Allows exact-match searching (`WHERE phone_blind_index = ?`) without decrypting rows or storing readable PII.
 * **Cryptographic Proof of Provenance (Digital Wax Seal)** ([`src/services/security-vault.js`](src/services/security-vault.js)): Deterministic HMAC-SHA256 signature binding order reference, total, batch numbers, and DALRRD DFS194 regulatory codes, eliminating invoice tampering and counterfeit claims.
