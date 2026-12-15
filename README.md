@@ -2,10 +2,10 @@
 
 > **Official Sovereign E-Commerce Storefront & Heritage Platform**  
 > Canonical Production: [https://goldengracelegacy.co.za](https://goldengracelegacy.co.za)  
-> Vercel Production: [https://goldengracelegacy.vercel.app](https://goldengracelegacy.vercel.app)  
-> Staging & Preview: [https://golden-grace-legacy.vercel.app](https://golden-grace-legacy.vercel.app)
+> Vercel Preview / Staging: [https://golden-grace-legacy.vercel.app](https://golden-grace-legacy.vercel.app)  
+> Phase 0 Baseline: [docs/PHASE_0_BASELINE.md](docs/PHASE_0_BASELINE.md)
 
-[![Version](https://img.shields.io/badge/version-1.4.1-amber.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.2-amber.svg)](CHANGELOG.md)
 [![Test Coverage](https://img.shields.io/badge/branch_coverage-91.36%25-brightgreen.svg)](tests/)
 [![Security Gate](https://img.shields.io/badge/security-POPIA_Compliant-gold.svg)](docs/SECURITY_AND_POPIA_COMPLIANCE.md)
 [![Regulatory Code](https://img.shields.io/badge/DALRRD_Apiary-DFS194-blue.svg)](docs/SCHEMA_AND_RLS.sql)

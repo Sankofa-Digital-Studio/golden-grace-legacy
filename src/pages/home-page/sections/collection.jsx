@@ -182,7 +182,7 @@ const Collection = ({ onAddToCart }) => {
   };
 
   return (
-    <section id="collection" className="pt-12 md:pt-16 pb-24 bg-[#050505] relative overflow-hidden">
+    <section id="collection" className="pt-12 md:pt-16 pb-32 md:pb-24 bg-[#050505] relative overflow-hidden">
       {/* --- BIOLUMINESCENT HONEYCOMB AURORA (Option A+) --- */}
       {/* 1. Glowing Amber Seam & Horizon Halo */}
       <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-500/60 to-transparent" />
@@ -199,13 +199,16 @@ const Collection = ({ onAddToCart }) => {
 
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         {/* 1. HEADER: The Honey Shop */}
-        <div className="mb-10 md:mb-12">
+        <div className="mb-10 md:mb-12 space-y-3">
           <SectionHeading
             pre="Golden Grace Honey"
             title="The Honey"
             italic="Shop"
             sub="Limited batches of raw, unpasteurized honey from the Free State veld. Ready to order with direct nationwide courier."
           />
+          <p className="text-center text-xs font-mono uppercase tracking-widest text-amber-400/90">
+            R75 nationwide delivery below R500 • Free delivery from R500
+          </p>
         </div>
 
         {/* 2. CATEGORY SWITCHER: Luxury Segmented Pill Bar */}

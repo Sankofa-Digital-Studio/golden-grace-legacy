@@ -29,7 +29,16 @@ const GiftsPage = lazy(() => import('./pages/gifts-page'));
 const Storefront = () => {
   const [showCart, setShowCart] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const { cart, addToCart, updateQuantity, removeFromCart, clearCart, savedServiceWasRemoved } = useCart();
+  const {
+    cart,
+    addToCart,
+    updateQuantity,
+    removeFromCart,
+    clearCart,
+    savedServiceWasRemoved,
+    priceChanges,
+    unavailableItems,
+  } = useCart();
   const { view, navigate, transitioning } = useNavigation(VIEWS.HOME, 250);
 
   useEffect(() => {
@@ -123,6 +132,8 @@ const Storefront = () => {
             onClose={() => setShowCart(false)}
             cartItems={cart}
             savedServiceWasRemoved={savedServiceWasRemoved}
+            priceChanges={priceChanges}
+            unavailableItems={unavailableItems}
             onUpdateQuantity={updateQuantity}
             onRemove={removeFromCart}
             onClearCart={clearCart}

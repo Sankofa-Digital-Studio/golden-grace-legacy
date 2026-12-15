@@ -11,58 +11,65 @@ import {
 } from 'lucide-react';
 import { LESOTHO_SELLERS } from '../../data/constants';
 import { VIEWS } from '../../views';
+import Modal from '../common/modal';
 
-// Modern SVG Icons with proper accessible semantics
-const XIcon = ({ size = 15 }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-  >
-    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-  </svg>
-);
-
-const InstagramIcon = ({ size = 15 }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-  </svg>
-);
-
-const FacebookIcon = ({ size = 15 }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-  >
-    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-  </svg>
-);
+const POLICY_DETAILS = {
+  privacy: {
+    title: 'Privacy Policy (POPIA)',
+    content: (
+      <>
+        <p>
+          Golden Grace Legacy &amp; Honey collects only the contact and delivery details required to
+          quote, fulfil, and track your honey order under South Africa&apos;s Protection of
+          Personal Information Act (POPIA).
+        </p>
+        <p>
+          Saved bag selections remain in your browser until server accounts are enabled. Delivery
+          street addresses are never included in public pages or analytics payloads.
+        </p>
+      </>
+    ),
+  },
+  terms: {
+    title: 'Terms of Supply & Delivery',
+    content: (
+      <>
+        <p>
+          Standard nationwide courier delivery is <strong>R75</strong> on retail product subtotals
+          below <strong>R500</strong>, and <strong>free from R500 inclusive</strong>.
+        </p>
+        <p>
+          Bee removal and relocation services are quoted separately via WhatsApp concierge and do not
+          count toward retail delivery thresholds. Only verified paid orders are released for
+          dispatch.
+        </p>
+      </>
+    ),
+  },
+  rawHoney: {
+    title: 'Raw Honey Notice',
+    content: (
+      <>
+        <p>
+          All Golden Grace honey is 100% raw, cold-strained, and unpasteurized under DALRRD apiary
+          registration <strong>DFS194</strong>. Natural crystallization is a normal marker of raw
+          enzyme integrity; warm the jar gently in water below 35°C if liquid texture is preferred.
+        </p>
+        <p>
+          <strong>Infant Safety:</strong> As with all raw honey, do not feed to infants under 12
+          months of age.
+        </p>
+      </>
+    ),
+  },
+};
 
 const Footer = ({ onNav, onSubscribe }) => {
   const currentYear = new Date().getFullYear();
   const [language, setLanguage] = useState('en');
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [activePolicy, setActivePolicy] = useState(null);
 
   const handleSubscribe = (e) => {
     e.preventDefault();
@@ -255,7 +262,7 @@ const Footer = ({ onNav, onSubscribe }) => {
               </li>
               <li>
                 <span className="text-[10px] font-mono text-amber-500/80 uppercase tracking-widest block pt-1">
-                  Complimentary Courier on R850+
+                  Free delivery from R500 (R75 below R500)
                 </span>
               </li>
             </ul>
@@ -414,47 +421,21 @@ const Footer = ({ onNav, onSubscribe }) => {
 
               <div className="pt-1 flex items-center gap-2 text-[10px] font-mono text-amber-500/80">
                 <Globe size={11} className="text-amber-500 shrink-0" />
-                <span>goldenlegacy.co.za</span>
+                <span>goldengracelegacy.co.za</span>
               </div>
               <p className="text-[10px] font-mono text-gray-600 uppercase">
                 Virginia, Free State, South Africa
               </p>
             </div>
 
-            {/* Social Icons */}
+            {/* Verified Channel Notice */}
             <div className="pt-2">
-              <p className="text-[10px] font-mono uppercase tracking-widest text-gray-500 mb-2">
+              <p className="text-[10px] font-mono uppercase tracking-widest text-gray-500 mb-1">
                 Digital Hive:
               </p>
-              <div className="flex gap-2.5">
-                <a
-                  href="https://instagram.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Golden Grace Instagram"
-                  className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center hover:bg-amber-500 hover:text-black hover:border-amber-500 transition-all text-gray-400"
-                >
-                  <InstagramIcon size={13} />
-                </a>
-                <a
-                  href="https://x.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Golden Grace X profile"
-                  className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center hover:bg-amber-500 hover:text-black hover:border-amber-500 transition-all text-gray-400"
-                >
-                  <XIcon size={12} />
-                </a>
-                <a
-                  href="https://facebook.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Golden Grace Facebook"
-                  className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center hover:bg-amber-500 hover:text-black hover:border-amber-500 transition-all text-gray-400"
-                >
-                  <FacebookIcon size={13} />
-                </a>
-              </div>
+              <p className="text-[11px] text-gray-500 leading-relaxed">
+                Verified social channels coming soon — reach us directly on WhatsApp or email.
+              </p>
             </div>
           </div>
         </div>
@@ -464,7 +445,7 @@ const Footer = ({ onNav, onSubscribe }) => {
         {/* ============================================================== */}
         <div className="pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6 text-[10px] font-mono text-gray-500">
           <div className="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-left">
-            <span>&copy; {currentYear} Golden Grace Legacy & Honey • goldenlegacy.co.za</span>
+            <span>&copy; {currentYear} Golden Grace Legacy &amp; Honey • goldengracelegacy.co.za</span>
             <span className="hidden sm:inline">•</span>
             <span className="text-amber-500/60 flex items-center gap-1.5">
               <Sparkles size={11} className="text-amber-500" />
@@ -486,15 +467,27 @@ const Footer = ({ onNav, onSubscribe }) => {
 
             <span className="text-gray-700">|</span>
 
-            <span className="hover:text-gray-300 transition-colors cursor-pointer">
+            <button
+              type="button"
+              onClick={() => setActivePolicy('privacy')}
+              className="hover:text-gray-300 transition-colors uppercase"
+            >
               Privacy Policy
-            </span>
-            <span className="hover:text-gray-300 transition-colors cursor-pointer">
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePolicy('terms')}
+              className="hover:text-gray-300 transition-colors uppercase"
+            >
               Terms of Supply
-            </span>
-            <span className="hover:text-gray-300 transition-colors cursor-pointer">
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePolicy('rawHoney')}
+              className="hover:text-gray-300 transition-colors uppercase"
+            >
               Raw Honey Notice
-            </span>
+            </button>
           </div>
 
           <div className="text-center md:text-right text-[9px] uppercase tracking-widest text-gray-600">
@@ -505,6 +498,13 @@ const Footer = ({ onNav, onSubscribe }) => {
           </div>
         </div>
       </div>
+      {activePolicy && POLICY_DETAILS[activePolicy] && (
+        <Modal
+          title={POLICY_DETAILS[activePolicy].title}
+          content={POLICY_DETAILS[activePolicy].content}
+          onClose={() => setActivePolicy(null)}
+        />
+      )}
     </footer>
   );
 };
