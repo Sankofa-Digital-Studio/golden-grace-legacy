@@ -5,8 +5,8 @@
 > Vercel Production: [https://goldengracelegacy.vercel.app](https://goldengracelegacy.vercel.app)  
 > Staging & Preview: [https://golden-grace-legacy.vercel.app](https://golden-grace-legacy.vercel.app)
 
-[![Version](https://img.shields.io/badge/version-1.4.0-amber.svg)](CHANGELOG.md)
-[![Test Coverage](https://img.shields.io/badge/branch_coverage-92.01%25-brightgreen.svg)](tests/)
+[![Version](https://img.shields.io/badge/version-1.4.1-amber.svg)](CHANGELOG.md)
+[![Test Coverage](https://img.shields.io/badge/branch_coverage-91.36%25-brightgreen.svg)](tests/)
 [![Security Gate](https://img.shields.io/badge/security-POPIA_Compliant-gold.svg)](docs/SECURITY_AND_POPIA_COMPLIANCE.md)
 [![Regulatory Code](https://img.shields.io/badge/DALRRD_Apiary-DFS194-blue.svg)](docs/SCHEMA_AND_RLS.sql)
 [![B-BBEE](https://img.shields.io/badge/B--BBEE-Level_1_Compliant-emerald.svg)](docs/ARCHITECTURE_AND_USER_FLOW.md)
@@ -160,9 +160,9 @@ npm run validate
 ```
 
 ### Current Validation Status
-* **Test Suite**: 80/80 passed (100% pass rate)
+* **Test Suite**: 88/88 passed (100% pass rate)
 * **Line Coverage**: **99.47%**
-* **Branch Coverage**: **92.01%** (Strict requirement: >85%)
+* **Branch Coverage**: **91.36%** (Strict requirement: >85%)
 * **Function Coverage**: **100.00%**
 * **Static Assets**: 0 missing catalogue gaps
 * **Security Audit**: 0 secret leaks, 0 production high/critical vulnerabilities

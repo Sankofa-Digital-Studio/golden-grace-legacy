@@ -22,6 +22,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.1] - 2026-12-15
+
+### Added
+- **GitHub Release & Governance Standards**: Added `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, `LICENSE`, `.github/CODEOWNERS`, `.github/release.yml`, POPIA synthetic-data `.github/ISSUE_TEMPLATE/uat_finding.yml`, and SSRF-safe `.github/workflows/reusable-hosted-smoke.yml`.
+- **Edge Security & Cache Headers** (`vercel.json`): Added `Content-Security-Policy` plus explicit `Cache-Control` policies for `/sw.js` and `/site.webmanifest`, removing deprecated `X-XSS-Protection`.
+- **Non-Blocking Paystack Test Hook** (`src/utils/paystack.js`): Added optional `confirmFallback` callback to `openPaystackCheckout`.
+
+### Changed
+- **Web Guidance & Accessibility Modernization**: Upgraded `VideoModal` (using `.findLast()`), `Modal`, and `WaitlistModal` to native `<dialog>` elements; removed blocking initial `ForagerLoader` curtain and added `inert` background handling for `Cart` in `src/App.jsx`; added synchronous Web Audio teardown in `BioAcousticHum`; and deduplicated/modernized `src/index.css`.
+- **PWA & Service Worker Hardening** (`index.html`, `public/site.webmanifest`, `public/sw.js`): Set `lang="en-ZA"`, fixed JSON-LD product image URL, consolidated on `site.webmanifest` (removing `public/manifest.webmanifest`), bumped SW caches to `v2`, bypassed `supabase.co`/`/api/`/cross-origin requests, added offline fallback HTML, and switched to explicit `SKIP_WAITING` messaging.
+- **Database & Vault Hardening** (`docs/SCHEMA_AND_RLS.sql`, `src/services/security-vault.js`): Added `SET search_path = ''` on `process_paid_order_inventory()`, tightened `order_items` RLS policies, and added a browser `PROD` warning when demo fallback keys are used.
+- **Release Script Hardening** (`scripts/release-to-main.mjs`): Preferred `dev` when `origin/dev` exists, added `--dry-run`, remote-drift checks, and `finally` starting-branch restoration.
+
+### Security
+- **Public-Safety & POPIA Hygiene**: Relocated internal image review HTML pages (`image-selection.html`, `catalog-image-map.html`) from `public/` to `docs/tools/`, ignored `_archive/` in `.gitignore`, and redacted personal email and local Windows paths from `docs/EXECUTIVE_SUMMARY_THOSONTULA.md`.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added
