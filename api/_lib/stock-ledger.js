@@ -195,6 +195,32 @@ export function createStockLedger(initialItems = []) {
     });
   }
 
+  async function releaseReservation({ reservationId, reason = 'manual_release' } = {}) {
+    const reservation = reservations.get(reservationId);
+    if (!reservation) {
+      throw createStockError('RESERVATION_NOT_FOUND', `Reservation not found: ${reservationId}`);
+    }
+
+    return withItemLock(reservation.stockItemId, async () => {
+      if (reservation.status !== 'active') {
+        return Object.freeze({ ...reservation, released: false });
+      }
+      const item = items.get(reservation.stockItemId);
+      item.reservedUnits = Math.max(0, item.reservedUnits - reservation.quantity);
+      reservation.status = 'released';
+
+      recordMovement({
+        stockItemId: reservation.stockItemId,
+        movementType: 'release_reservation',
+        quantityDelta: reservation.quantity,
+        sourceEventKey: `release_reservation:${reservation.id}:${reason}`,
+        referenceId: reservation.id,
+      });
+
+      return Object.freeze({ ...reservation, released: true });
+    });
+  }
+
   async function releaseExpiredReservations({ now = new Date().toISOString() } = {}) {
     const nowMs = now instanceof Date ? now.getTime() : Date.parse(now);
     const released = [];
@@ -323,6 +349,7 @@ export function createStockLedger(initialItems = []) {
     getItemSnapshot,
     getMovements: () => Object.freeze([...movements]),
     reserveStock,
+    releaseReservation,
     releaseExpiredReservations,
     convertReservationToAllocation,
     dispatchAllocation,

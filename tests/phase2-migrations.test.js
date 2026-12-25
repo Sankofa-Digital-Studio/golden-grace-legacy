@@ -87,10 +87,23 @@ test('all 7 roles, integrity triggers, and atomic FOR UPDATE reservation exist i
 test('vercel.json, .env.example, and db/seed.sql are configured for Neon Postgres', async () => {
   const vercelCfg = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
   assert.deepEqual(vercelCfg.regions, ['cpt1']);
+  const apiNotFoundIdx = vercelCfg.rewrites.findIndex(
+    (r) => r.source === '/api/(.*)' && r.destination === '/api/not-found'
+  );
+  const spaFallbackIdx = vercelCfg.rewrites.findIndex((r) => r.destination === '/index.html');
   assert.equal(vercelCfg.rewrites[0].source, '/api/v1/health');
-  assert.equal(vercelCfg.rewrites[1].source, '/api/(.*)');
-  assert.equal(vercelCfg.rewrites[1].destination, '/api/not-found');
-  assert.equal(vercelCfg.rewrites[2].destination, '/index.html');
+  assert.ok(apiNotFoundIdx > 0, 'Expected /api/(.*) -> /api/not-found rewrite');
+  assert.ok(spaFallbackIdx > apiNotFoundIdx, 'SPA fallback must come after /api/(.*)');
+  for (const required of [
+    '/api/v1/quotes',
+    '/api/v1/orders',
+    '/api/v1/orders/:id/payment',
+    '/api/v1/webhooks/payments',
+    '/api/v1/staff/orders/:id/events',
+  ]) {
+    const idx = vercelCfg.rewrites.findIndex((r) => r.source === required);
+    assert.ok(idx >= 0 && idx < apiNotFoundIdx, `${required} must be routed before /api/(.*)`);
+  }
 
   const globalHeaders = vercelCfg.headers.find((rule) => rule.source === '/(.*)').headers;
   assert.equal(

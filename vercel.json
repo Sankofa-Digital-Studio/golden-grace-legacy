@@ -8,6 +8,26 @@
       "destination": "/api/v1/health"
     },
     {
+      "source": "/api/v1/quotes",
+      "destination": "/api/v1/quotes"
+    },
+    {
+      "source": "/api/v1/orders",
+      "destination": "/api/v1/orders"
+    },
+    {
+      "source": "/api/v1/orders/:id/payment",
+      "destination": "/api/v1/orders-payment?id=:id"
+    },
+    {
+      "source": "/api/v1/webhooks/payments",
+      "destination": "/api/v1/webhooks/payments"
+    },
+    {
+      "source": "/api/v1/staff/orders/:id/events",
+      "destination": "/api/v1/staff-order-events?id=:id"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/not-found"
     },
