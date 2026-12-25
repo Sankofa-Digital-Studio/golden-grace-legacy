@@ -3,8 +3,8 @@
 **Document Owner**: Release & Changelog Specialist, Lead Systems & Growth Engineering  
 **Repository**: `golden-grace-legacy` (`goldengracelegacy/golden-grace-honey`)  
 **Canonical Production URL**: [https://goldengracelegacy.co.za](https://goldengracelegacy.co.za)  
-**Production Vercel Canonical**: [https://goldengracelegacy.vercel.app](https://goldengracelegacy.vercel.app)  
-**Staging & Preview Deployment**: [https://golden-grace-legacy.vercel.app](https://golden-grace-legacy.vercel.app)  
+**Production Vercel Canonical**: [https://goldengracelegacy.co.za](https://goldengracelegacy.co.za)  
+**Staging & Preview Deployment**: [https://goldengrace-preview.vercel.app](https://goldengrace-preview.vercel.app) *(returned `404` on 2026-12-25; re-verify alias in Vercel)*  
 **Current Active Version**: `v1.4.2`  
 **Latest Production Commit**: `5a651dc` (pending Phase 0–1 PR)  
 **Last Verified Date**: 16 December 2026

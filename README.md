@@ -2,7 +2,7 @@
 
 > **Official Sovereign E-Commerce Storefront & Heritage Platform**  
 > Canonical Production: [https://goldengracelegacy.co.za](https://goldengracelegacy.co.za)  
-> Vercel Preview / Staging: [https://golden-grace-legacy.vercel.app](https://golden-grace-legacy.vercel.app)  
+> Intended Preview Alias: [https://goldengrace-preview.vercel.app](https://goldengrace-preview.vercel.app) *(returned `404` on 2026-12-25; verify alias in Vercel)*  
 > Phase 0 Baseline: [docs/PHASE_0_BASELINE.md](docs/PHASE_0_BASELINE.md)
 
 [![Version](https://img.shields.io/badge/version-1.4.2-amber.svg)](CHANGELOG.md)

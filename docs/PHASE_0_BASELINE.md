@@ -15,7 +15,8 @@
 | `https://goldengracelegacy.co.za/` | `200` | `lang="en-ZA"`, `title="Golden Grace Legacy & Honey"`, `Content-Security-Policy` present | `cpt1` |
 | `https://www.goldengracelegacy.co.za/` | `200` | `lang="en-ZA"`, `title="Golden Grace Legacy & Honey"`, `Content-Security-Policy` present | `cpt1` |
 | `https://goldengracelegacy.vercel.app/` | `404` | Stale Vercel alias documented in legacy docs | `cpt1` |
-| `https://golden-grace-legacy.vercel.app/` | `fetch failed` | Connection/DNS failure during Phase 0 probe from local host | — |
+| `https://goldengrace-preview.vercel.app/` | `404` | Preview alias from uncommitted `dev-image-update` note; currently returns 404 (needs Vercel alias check on `preview` branch) | `cpt1` |
+| `https://golden-grace-legacy.vercel.app/` | `fetch failed` | Legacy/unresolvable alias during Phase 0 probe from local host | — |
 | `https://goldengracelegacy.co.za/api/v1/nonexistent` | `404` | `text/plain; charset=utf-8` (not structured JSON prior to Phase 1 `/api` boundary) | `cpt1` |
 
 ---
