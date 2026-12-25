@@ -1,7 +1,6 @@
 /**
  * Golden Grace Legacy — Phase 2 Database Schema Domain & Role Contracts
- * Generated TypeScript definitions will replace/extend these once Phase 2B
- * connects a live Supabase project via `supabase gen types`.
+ * Mirrors the Neon PostgreSQL 17 migrations in db/migrations/*.sql.
  */
 
 export const SCHEMA_DOMAINS = Object.freeze({

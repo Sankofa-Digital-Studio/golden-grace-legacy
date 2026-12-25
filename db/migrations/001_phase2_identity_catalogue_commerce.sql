@@ -1,14 +1,52 @@
--- Phase 2 Migration 1: Extensions, Private Schema, Catalogue, Identity & Commerce Domains
+-- Phase 2 Migration 1 (Neon PostgreSQL 17): Extensions, Private Schema, Catalogue, Identity & Commerce
+-- Portable standard PostgreSQL — zero Supabase auth.* dependencies.
 -- Conventions:
 --   - UUID primary keys; distinct human-readable order_reference on orders
 --   - Integer ZAR cents for all money; integer grams for all weights
 --   - UTC timestamptz columns
---   - Every public table enables Row Level Security (policies applied in Migration 3)
+--   - Session identity passed per transaction via SET LOCAL app.current_user_id / app.current_aal / app.is_service_role
+--   - Every public table enables Row Level Security (policies applied in Migration 003)
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE SCHEMA IF NOT EXISTS app_private;
 REVOKE ALL ON SCHEMA app_private FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION app_private.current_user_id()
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT nullif(current_setting('app.current_user_id', true), '')::uuid;
+$$;
+
+REVOKE ALL ON FUNCTION app_private.current_user_id() FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION app_private.current_aal()
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT coalesce(nullif(current_setting('app.current_aal', true), ''), 'aal1');
+$$;
+
+REVOKE ALL ON FUNCTION app_private.current_aal() FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION app_private.is_service_context()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT coalesce(nullif(current_setting('app.is_service_role', true), ''), 'false') = 'true';
+$$;
+
+REVOKE ALL ON FUNCTION app_private.is_service_context() FROM PUBLIC;
 
 CREATE OR REPLACE FUNCTION app_private.set_updated_at()
 RETURNS trigger
@@ -100,12 +138,14 @@ ALTER TABLE public.content_versions ENABLE ROW LEVEL SECURITY;
 -- ============================================================================
 
 CREATE TABLE public.profiles (
-  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  email text,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  auth_subject text UNIQUE,
+  email text UNIQUE,
   full_name text NOT NULL DEFAULT '',
   phone text,
   is_staff boolean NOT NULL DEFAULT false,
   is_active boolean NOT NULL DEFAULT true,
+  mfa_enrolled boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );

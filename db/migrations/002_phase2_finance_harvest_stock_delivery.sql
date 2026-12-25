@@ -1,5 +1,5 @@
--- Phase 2 Migration 2: Finance, Harvest Traceability, Stock Ledger & Delivery Domains
--- All public tables enable Row Level Security (policies applied in Migration 3).
+-- Phase 2 Migration 2 (Neon PostgreSQL 17): Finance, Harvest Traceability, Stock Ledger & Delivery
+-- All public tables enable Row Level Security (policies applied in Migration 003).
 
 -- ============================================================================
 -- 4. FINANCE DOMAIN

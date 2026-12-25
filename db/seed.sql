@@ -1,5 +1,5 @@
 -- Golden Grace Legacy — Synthetic Development Seed (POPIA-safe, zero real PII)
--- Idempotent seed suitable for local dev/preview environments only.
+-- Idempotent seed suitable for local/dev Neon PostgreSQL 17 branches only.
 
 INSERT INTO public.apiaries (id, registration_code, name, town, province, forage_profile, is_active)
 VALUES (

@@ -46,7 +46,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.paystack.co https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src https://checkout.paystack.com; connect-src 'self' https://*.supabase.co https://api.paystack.co https://vitals.vercel-insights.com https://va.vercel-scripts.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.paystack.co https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src https://checkout.paystack.com; connect-src 'self' https://api.paystack.co https://vitals.vercel-insights.com https://va.vercel-scripts.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         }
       ]
     },

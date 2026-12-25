@@ -1,6 +1,6 @@
 const VALID_DEPLOYMENT_ENVS = new Set(['development', 'preview', 'production']);
 const LOCALHOST_HOSTS = new Set(['localhost', '127.0.0.1']);
-const SUPABASE_HOST_RE = /^([a-z0-9-]+)\.supabase\.co$/i;
+const VALID_DB_PROTOCOLS = new Set(['postgres:', 'postgresql:']);
 
 export class EnvParityError extends Error {
   constructor(code, message) {
@@ -10,40 +10,47 @@ export class EnvParityError extends Error {
   }
 }
 
-export function extractSupabaseProjectRef(supabaseUrl, { deploymentEnv = 'production' } = {}) {
-  if (!supabaseUrl || typeof supabaseUrl !== 'string') {
-    throw new EnvParityError('MISSING_SUPABASE_URL', 'SUPABASE_URL is required.');
+export function normalizeNeonHost(host) {
+  return String(host || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^([^.]+)-pooler(\..+)$/, '$1$2');
+}
+
+export function parseDatabaseHost(databaseUrl, { deploymentEnv = 'production' } = {}) {
+  if (!databaseUrl || typeof databaseUrl !== 'string') {
+    throw new EnvParityError('MISSING_DATABASE_URL', 'DATABASE_URL is required.');
   }
 
   let parsed;
   try {
-    parsed = new URL(supabaseUrl);
+    parsed = new URL(databaseUrl);
   } catch {
-    throw new EnvParityError('INVALID_SUPABASE_URL', `Invalid Supabase URL: ${supabaseUrl}`);
+    throw new EnvParityError('INVALID_DATABASE_URL', 'DATABASE_URL must be a valid Postgres URL.');
   }
 
-  const isLocalHost = LOCALHOST_HOSTS.has(parsed.hostname.toLowerCase());
-  const allowHttp = deploymentEnv === 'development' && isLocalHost;
-  if (parsed.protocol !== 'https:' && !(allowHttp && parsed.protocol === 'http:')) {
+  if (!VALID_DB_PROTOCOLS.has(parsed.protocol)) {
     throw new EnvParityError(
-      'INSECURE_SUPABASE_URL',
-      `Supabase URL must use https:// outside local development (received ${parsed.protocol}).`
+      'INVALID_DATABASE_PROTOCOL',
+      `DATABASE_URL must use postgres:// or postgresql:// (received ${parsed.protocol}).`
     );
   }
 
-  if (allowHttp && isLocalHost) {
-    return 'local';
+  const hostname = parsed.hostname.toLowerCase();
+  if (!hostname) {
+    throw new EnvParityError('MISSING_DATABASE_HOST', 'DATABASE_URL must include a hostname.');
   }
 
-  const match = SUPABASE_HOST_RE.exec(parsed.hostname);
-  if (!match) {
+  const isLocalHost = LOCALHOST_HOSTS.has(hostname);
+  const sslMode = parsed.searchParams.get('sslmode');
+  if (!(deploymentEnv === 'development' && isLocalHost) && sslMode !== 'require') {
     throw new EnvParityError(
-      'UNRECOGNIZED_SUPABASE_HOST',
-      `Expected <project-ref>.supabase.co host, received ${parsed.hostname}.`
+      'INSECURE_DATABASE_SSL',
+      'DATABASE_URL must specify sslmode=require outside local development.'
     );
   }
 
-  return match[1].toLowerCase();
+  return hostname;
 }
 
 export function validateServerEnv(env = process.env) {
@@ -59,12 +66,14 @@ export function validateServerEnv(env = process.env) {
   if (!canonicalOrigin) {
     throw new EnvParityError('MISSING_CANONICAL_ORIGIN', 'CANONICAL_ORIGIN is required.');
   }
+
   let parsedOrigin;
   try {
     parsedOrigin = new URL(canonicalOrigin);
   } catch {
     throw new EnvParityError('INVALID_CANONICAL_ORIGIN', 'CANONICAL_ORIGIN must be a valid URL.');
   }
+
   if (deploymentEnv !== 'development' && parsedOrigin.protocol !== 'https:') {
     throw new EnvParityError(
       'INSECURE_CANONICAL_ORIGIN',
@@ -72,43 +81,47 @@ export function validateServerEnv(env = process.env) {
     );
   }
 
-  const approvedRef = String(env?.APPROVED_SUPABASE_PROJECT_REF || '').trim().toLowerCase();
-  if (!approvedRef) {
+  const approvedDbHost = String(env?.APPROVED_DB_HOST || '').trim().toLowerCase();
+  if (!approvedDbHost) {
+    throw new EnvParityError('MISSING_APPROVED_DB_HOST', 'APPROVED_DB_HOST is required.');
+  }
+
+  const databaseHost = parseDatabaseHost(env?.DATABASE_URL, { deploymentEnv });
+  const normalizedApproved = normalizeNeonHost(approvedDbHost);
+  if (normalizeNeonHost(databaseHost) !== normalizedApproved) {
     throw new EnvParityError(
-      'MISSING_APPROVED_PROJECT_REF',
-      'APPROVED_SUPABASE_PROJECT_REF is required.'
+      'DATABASE_HOST_MISMATCH',
+      `DATABASE_URL host (${databaseHost}) does not match APPROVED_DB_HOST (${approvedDbHost}).`
     );
   }
 
-  const supabaseProjectRef = extractSupabaseProjectRef(env?.SUPABASE_URL, { deploymentEnv });
-  if (supabaseProjectRef !== approvedRef) {
-    throw new EnvParityError(
-      'SUPABASE_PROJECT_REF_MISMATCH',
-      `SUPABASE_URL ref (${supabaseProjectRef}) does not match APPROVED_SUPABASE_PROJECT_REF (${approvedRef}).`
-    );
-  }
-
-  const serverSecret = String(env?.SUPABASE_SECRET_KEY || '').trim();
-  if (!serverSecret) {
-    throw new EnvParityError('MISSING_SUPABASE_SECRET_KEY', 'SUPABASE_SECRET_KEY is required.');
-  }
-
-  const viteSupabaseUrl = String(env?.VITE_SUPABASE_URL || '').trim();
-  if (viteSupabaseUrl) {
-    const clientRef = extractSupabaseProjectRef(viteSupabaseUrl, { deploymentEnv });
-    if (clientRef !== approvedRef) {
+  let unpooledHost = null;
+  const databaseUrlUnpooled = String(env?.DATABASE_URL_UNPOOLED || '').trim();
+  if (databaseUrlUnpooled) {
+    unpooledHost = parseDatabaseHost(databaseUrlUnpooled, { deploymentEnv });
+    if (normalizeNeonHost(unpooledHost) !== normalizedApproved) {
       throw new EnvParityError(
-        'VITE_SUPABASE_PROJECT_REF_MISMATCH',
-        `VITE_SUPABASE_URL ref (${clientRef}) does not match APPROVED_SUPABASE_PROJECT_REF (${approvedRef}).`
+        'UNPOOLED_DATABASE_HOST_MISMATCH',
+        `DATABASE_URL_UNPOOLED host (${unpooledHost}) does not match APPROVED_DB_HOST (${approvedDbHost}).`
       );
     }
   }
 
+  const sensitiveServerValues = [
+    env?.DATABASE_URL,
+    env?.DATABASE_URL_UNPOOLED,
+    env?.PAYSTACK_SECRET_KEY,
+  ]
+    .map((v) => String(v || '').trim())
+    .filter(Boolean);
+
   for (const [key, value] of Object.entries(env || {})) {
-    if (key.startsWith('VITE_') && value && String(value).trim() === serverSecret) {
+    if (!key.startsWith('VITE_') || !value) continue;
+    const text = String(value).trim();
+    if (sensitiveServerValues.includes(text)) {
       throw new EnvParityError(
         'SERVER_SECRET_EXPOSED_IN_CLIENT_ENV',
-        `Server secret must never be exposed in client variable ${key}.`
+        `Server secret or database URL must never be exposed in client variable ${key}.`
       );
     }
   }
@@ -116,30 +129,32 @@ export function validateServerEnv(env = process.env) {
   return Object.freeze({
     deploymentEnv,
     canonicalOrigin: parsedOrigin.origin,
-    approvedRef,
-    supabaseProjectRef,
-    hasServerSecret: true,
+    approvedDbHost,
+    databaseHost,
+    unpooledHost,
+    hasDatabaseUrl: true,
   });
 }
 
 export function getRuntimeEnvSummary(env = process.env) {
   const deploymentEnv = String(env?.DEPLOYMENT_ENV || 'unknown').trim().toLowerCase();
   const canonicalOrigin = String(env?.CANONICAL_ORIGIN || '').trim() || null;
-  const approvedRef = String(env?.APPROVED_SUPABASE_PROJECT_REF || '').trim().toLowerCase() || null;
-  let supabaseProjectRef = null;
-  if (env?.SUPABASE_URL) {
+  const approvedDbHost = String(env?.APPROVED_DB_HOST || '').trim().toLowerCase() || null;
+  let databaseHost = null;
+
+  if (env?.DATABASE_URL) {
     try {
-      supabaseProjectRef = extractSupabaseProjectRef(env.SUPABASE_URL, { deploymentEnv });
+      databaseHost = parseDatabaseHost(env.DATABASE_URL, { deploymentEnv });
     } catch {
-      supabaseProjectRef = null;
+      databaseHost = null;
     }
   }
 
   return Object.freeze({
     deploymentEnv,
     canonicalOrigin,
-    approvedRef,
-    supabaseProjectRef,
-    hasServerSecret: Boolean(String(env?.SUPABASE_SECRET_KEY || '').trim()),
+    approvedDbHost,
+    databaseHost,
+    hasDatabaseUrl: Boolean(String(env?.DATABASE_URL || '').trim()),
   });
 }

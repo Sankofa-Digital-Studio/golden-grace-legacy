@@ -1,6 +1,7 @@
--- Phase 2 Migration 3: Operations/RBAC/Audit Domain, Triggers, Atomic Reservation & Strict RLS
--- All 37 public tables enforce Row Level Security using TO anon/authenticated + (select auth.uid()).
--- All SECURITY DEFINER helpers live in app_private with SET search_path = '' and REVOKE ALL FROM PUBLIC.
+-- Phase 2 Migration 3 (Neon PostgreSQL 17): Operations/RBAC/Audit, Triggers, Atomic Reservation & RLS
+-- All 37 public tables enforce Row Level Security using standard PostgreSQL session settings
+-- (app_private.current_user_id(), app_private.current_staff_can(), app_private.is_service_context()).
+-- Zero Supabase auth.* dependencies.
 
 -- ============================================================================
 -- 8. OPERATIONS, RBAC, AUDIT & COMMUNICATIONS DOMAIN
@@ -188,7 +189,6 @@ INSERT INTO public.permissions (code, domain, description) VALUES
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO public.role_permissions (role_code, permission_code) VALUES
-  -- business_owner (no audit.delete, no payments.bypass_verification exist)
   ('business_owner', 'orders.read'),
   ('business_owner', 'orders.write'),
   ('business_owner', 'payments.read'),
@@ -204,7 +204,6 @@ INSERT INTO public.role_permissions (role_code, permission_code) VALUES
   ('business_owner', 'audit.read'),
   ('business_owner', 'customers.export'),
   ('business_owner', 'system.ops'),
-  -- operations_manager (no staff.roles.manage, no refunds.approve)
   ('operations_manager', 'orders.read'),
   ('operations_manager', 'orders.write'),
   ('operations_manager', 'payments.read'),
@@ -214,7 +213,6 @@ INSERT INTO public.role_permissions (role_code, permission_code) VALUES
   ('operations_manager', 'shipments.manage'),
   ('operations_manager', 'enquiries.manage'),
   ('operations_manager', 'audit.read'),
-  -- finance_officer (no shipments.manage, no staff.roles.manage)
   ('finance_officer', 'orders.read'),
   ('finance_officer', 'payments.read'),
   ('finance_officer', 'payments.reconcile'),
@@ -222,18 +220,14 @@ INSERT INTO public.role_permissions (role_code, permission_code) VALUES
   ('finance_officer', 'stock.read'),
   ('finance_officer', 'audit.read'),
   ('finance_officer', 'customers.export'),
-  -- sales_consultant (cannot mark funds received)
   ('sales_consultant', 'orders.read'),
   ('sales_consultant', 'orders.write'),
   ('sales_consultant', 'stock.read'),
   ('sales_consultant', 'enquiries.manage'),
-  -- dispatch_officer (no payment edits, no bulk customer exports)
   ('dispatch_officer', 'orders.read'),
   ('dispatch_officer', 'stock.read'),
   ('dispatch_officer', 'shipments.manage'),
-  -- content_manager (no customer or settlement records)
   ('content_manager', 'content.manage'),
-  -- technical_administrator (no routine customer access or financial approval)
   ('technical_administrator', 'audit.read'),
   ('technical_administrator', 'system.ops')
 ON CONFLICT (role_code, permission_code) DO NOTHING;
@@ -259,8 +253,6 @@ REVOKE ALL ON FUNCTION app_private.prevent_audit_mutation() FROM PUBLIC;
 CREATE TRIGGER trg_audit_events_immutable
   BEFORE UPDATE OR DELETE ON public.audit_events
   FOR EACH ROW EXECUTE FUNCTION app_private.prevent_audit_mutation();
-
-REVOKE UPDATE, DELETE, TRUNCATE ON public.audit_events FROM anon, authenticated;
 
 CREATE OR REPLACE FUNCTION app_private.prevent_last_business_owner_removal()
 RETURNS trigger
@@ -320,11 +312,22 @@ STABLE
 SECURITY INVOKER
 SET search_path = ''
 AS $$
-  SELECT coalesce(auth.jwt() ->> 'aal', '') = 'aal2';
+  SELECT app_private.current_aal() = 'aal2';
 $$;
 
 REVOKE ALL ON FUNCTION app_private.has_staff_mfa() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_private.has_staff_mfa() TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION app_private.profile_is_staff(p_user_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT coalesce((SELECT p.is_staff FROM public.profiles AS p WHERE p.id = p_user_id), false);
+$$;
+
+REVOKE ALL ON FUNCTION app_private.profile_is_staff(uuid) FROM PUBLIC;
 
 CREATE OR REPLACE FUNCTION app_private.has_staff_permission(p_user_id uuid, p_permission text)
 RETURNS boolean
@@ -385,20 +388,6 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION app_private.has_staff_permission(uuid, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_private.has_staff_permission(uuid, text) TO authenticated, service_role;
-
-CREATE OR REPLACE FUNCTION app_private.profile_is_staff(p_user_id uuid)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-  SELECT coalesce((SELECT p.is_staff FROM public.profiles AS p WHERE p.id = p_user_id), false);
-$$;
-
-REVOKE ALL ON FUNCTION app_private.profile_is_staff(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_private.profile_is_staff(uuid) TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION app_private.current_staff_can(p_permission text)
 RETURNS boolean
@@ -407,12 +396,14 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT app_private.has_staff_mfa()
-     AND app_private.has_staff_permission((select auth.uid()), p_permission);
+  SELECT app_private.is_service_context()
+      OR (
+        app_private.has_staff_mfa()
+        AND app_private.has_staff_permission(app_private.current_user_id(), p_permission)
+      );
 $$;
 
 REVOKE ALL ON FUNCTION app_private.current_staff_can(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_private.current_staff_can(text) TO authenticated, service_role;
 
 -- ============================================================================
 -- ATOMIC STOCK RESERVATION FUNCTION (SELECT ... FOR UPDATE)
@@ -477,7 +468,6 @@ BEGIN
     END IF;
   END IF;
 
-  -- Idempotency: return existing active reservation for the same checkout key.
   SELECT sr.id
     INTO v_existing_id
     FROM public.stock_reservations AS sr
@@ -545,352 +535,359 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION app_private.reserve_stock_atomic(uuid, text, integer, timestamptz, uuid, uuid, uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_private.reserve_stock_atomic(uuid, text, integer, timestamptz, uuid, uuid, uuid) TO service_role;
 
 -- ============================================================================
 -- STRICT ROW LEVEL SECURITY POLICIES (ALL 37 PUBLIC TABLES)
 -- ============================================================================
 
--- Catalogue: public read for active/published items only; content_manager write
+-- Catalogue
 CREATE POLICY products_public_read ON public.products
-  FOR SELECT TO anon, authenticated
-  USING (is_active = true);
+  FOR SELECT
+  USING (is_active = true OR app_private.current_staff_can('content.manage'));
 
 CREATE POLICY products_staff_manage ON public.products
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('content.manage'))
   WITH CHECK (app_private.current_staff_can('content.manage'));
 
 CREATE POLICY product_variants_public_read ON public.product_variants
-  FOR SELECT TO anon, authenticated
-  USING (is_active = true AND retired_at IS NULL);
+  FOR SELECT
+  USING ((is_active = true AND retired_at IS NULL) OR app_private.current_staff_can('content.manage'));
 
 CREATE POLICY product_variants_staff_manage ON public.product_variants
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('content.manage'))
   WITH CHECK (app_private.current_staff_can('content.manage'));
 
 CREATE POLICY content_versions_public_read ON public.content_versions
-  FOR SELECT TO anon, authenticated
-  USING (status = 'published');
+  FOR SELECT
+  USING (status = 'published' OR app_private.current_staff_can('content.manage'));
 
 CREATE POLICY content_versions_staff_manage ON public.content_versions
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('content.manage'))
   WITH CHECK (app_private.current_staff_can('content.manage'));
 
--- Identity: self-ownership only (with staff export/role exceptions)
+-- Identity
 CREATE POLICY profiles_select_own ON public.profiles
-  FOR SELECT TO authenticated
-  USING ((select auth.uid()) = id);
+  FOR SELECT
+  USING (
+    app_private.current_user_id() = id
+    OR app_private.current_staff_can('staff.roles.manage')
+    OR app_private.current_staff_can('customers.export')
+  );
 
 CREATE POLICY profiles_update_own ON public.profiles
-  FOR UPDATE TO authenticated
-  USING ((select auth.uid()) = id)
-  WITH CHECK ((select auth.uid()) = id AND is_staff = app_private.profile_is_staff((select auth.uid())));
-
-CREATE POLICY profiles_staff_read ON public.profiles
-  FOR SELECT TO authenticated
-  USING (app_private.current_staff_can('staff.roles.manage') OR app_private.current_staff_can('customers.export'));
+  FOR UPDATE
+  USING (app_private.current_user_id() = id OR app_private.is_service_context())
+  WITH CHECK (
+    app_private.is_service_context()
+    OR (
+      app_private.current_user_id() = id
+      AND is_staff = app_private.profile_is_staff(app_private.current_user_id())
+    )
+  );
 
 CREATE POLICY addresses_select_own ON public.addresses
-  FOR SELECT TO authenticated
-  USING ((select auth.uid()) = user_id);
+  FOR SELECT
+  USING (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 CREATE POLICY addresses_insert_own ON public.addresses
-  FOR INSERT TO authenticated
-  WITH CHECK ((select auth.uid()) = user_id);
+  FOR INSERT
+  WITH CHECK (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 CREATE POLICY addresses_update_own ON public.addresses
-  FOR UPDATE TO authenticated
-  USING ((select auth.uid()) = user_id)
-  WITH CHECK ((select auth.uid()) = user_id);
+  FOR UPDATE
+  USING (app_private.current_user_id() = user_id OR app_private.is_service_context())
+  WITH CHECK (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 CREATE POLICY addresses_delete_own ON public.addresses
-  FOR DELETE TO authenticated
-  USING ((select auth.uid()) = user_id);
+  FOR DELETE
+  USING (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 CREATE POLICY favourites_select_own ON public.favourites
-  FOR SELECT TO authenticated
-  USING ((select auth.uid()) = user_id);
+  FOR SELECT
+  USING (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 CREATE POLICY favourites_insert_own ON public.favourites
-  FOR INSERT TO authenticated
-  WITH CHECK ((select auth.uid()) = user_id);
+  FOR INSERT
+  WITH CHECK (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 CREATE POLICY favourites_delete_own ON public.favourites
-  FOR DELETE TO authenticated
-  USING ((select auth.uid()) = user_id);
+  FOR DELETE
+  USING (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 -- Commerce
-CREATE POLICY quotes_select_own ON public.quotes
-  FOR SELECT TO authenticated
-  USING ((select auth.uid()) = user_id OR app_private.current_staff_can('orders.read'));
+CREATE POLICY quotes_select_own_or_staff ON public.quotes
+  FOR SELECT
+  USING (app_private.current_user_id() = user_id OR app_private.current_staff_can('orders.read'));
 
 CREATE POLICY quotes_insert_own ON public.quotes
-  FOR INSERT TO authenticated
-  WITH CHECK ((select auth.uid()) = user_id);
+  FOR INSERT
+  WITH CHECK (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 CREATE POLICY orders_select_own_or_staff ON public.orders
-  FOR SELECT TO authenticated
-  USING ((select auth.uid()) = user_id OR app_private.current_staff_can('orders.read'));
+  FOR SELECT
+  USING (app_private.current_user_id() = user_id OR app_private.current_staff_can('orders.read'));
 
 CREATE POLICY orders_staff_update ON public.orders
-  FOR UPDATE TO authenticated
+  FOR UPDATE
   USING (app_private.current_staff_can('orders.write'))
   WITH CHECK (app_private.current_staff_can('orders.write'));
 
 CREATE POLICY order_lines_select_own_or_staff ON public.order_lines
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (
     EXISTS (
       SELECT 1 FROM public.orders AS o
-       WHERE o.id = order_id AND o.user_id = (select auth.uid())
+       WHERE o.id = order_id AND o.user_id = app_private.current_user_id()
     )
     OR app_private.current_staff_can('orders.read')
   );
 
 CREATE POLICY address_snapshots_select_own_or_staff ON public.address_snapshots
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (
     EXISTS (
       SELECT 1 FROM public.orders AS o
-       WHERE o.id = order_id AND o.user_id = (select auth.uid())
+       WHERE o.id = order_id AND o.user_id = app_private.current_user_id()
     )
     OR app_private.current_staff_can('orders.read')
   );
 
 CREATE POLICY order_status_events_select_own_or_staff ON public.order_status_events
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (
     EXISTS (
       SELECT 1 FROM public.orders AS o
-       WHERE o.id = order_id AND o.user_id = (select auth.uid())
+       WHERE o.id = order_id AND o.user_id = app_private.current_user_id()
     )
     OR app_private.current_staff_can('orders.read')
   );
 
--- guest_access: no direct client SELECT; restricted strictly to staff/service
-CREATE POLICY guest_access_staff_manage ON public.guest_access
-  FOR SELECT TO authenticated
+CREATE POLICY guest_access_ops_read ON public.guest_access
+  FOR SELECT
   USING (app_private.current_staff_can('system.ops'));
 
 -- Finance
 CREATE POLICY payments_select_own_or_staff ON public.payments
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (
     EXISTS (
       SELECT 1 FROM public.orders AS o
-       WHERE o.id = order_id AND o.user_id = (select auth.uid())
+       WHERE o.id = order_id AND o.user_id = app_private.current_user_id()
     )
     OR app_private.current_staff_can('payments.read')
   );
 
 CREATE POLICY payments_staff_reconcile ON public.payments
-  FOR UPDATE TO authenticated
+  FOR UPDATE
   USING (app_private.current_staff_can('payments.reconcile'))
   WITH CHECK (app_private.current_staff_can('payments.reconcile'));
 
 CREATE POLICY provider_events_ops_read ON public.provider_events
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('system.ops') OR app_private.current_staff_can('payments.reconcile'));
 
 CREATE POLICY refunds_staff_read ON public.refunds
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('payments.read'));
 
 CREATE POLICY refunds_staff_manage ON public.refunds
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('refunds.approve'))
   WITH CHECK (app_private.current_staff_can('refunds.approve'));
 
 CREATE POLICY invoices_select_own_or_staff ON public.invoices
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (
     EXISTS (
       SELECT 1 FROM public.orders AS o
-       WHERE o.id = order_id AND o.user_id = (select auth.uid())
+       WHERE o.id = order_id AND o.user_id = app_private.current_user_id()
     )
     OR app_private.current_staff_can('payments.read')
   );
 
 -- Harvest
 CREATE POLICY apiaries_staff_read ON public.apiaries
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('stock.read') OR app_private.current_staff_can('harvest.manage'));
 
 CREATE POLICY apiaries_staff_manage ON public.apiaries
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('harvest.manage'))
   WITH CHECK (app_private.current_staff_can('harvest.manage'));
 
 CREATE POLICY lots_staff_read ON public.lots
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('stock.read') OR app_private.current_staff_can('harvest.manage'));
 
 CREATE POLICY lots_staff_manage ON public.lots
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('harvest.manage'))
   WITH CHECK (app_private.current_staff_can('harvest.manage'));
 
 CREATE POLICY pack_runs_staff_read ON public.pack_runs
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('stock.read') OR app_private.current_staff_can('harvest.manage'));
 
 CREATE POLICY pack_runs_staff_manage ON public.pack_runs
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('harvest.manage'))
   WITH CHECK (app_private.current_staff_can('harvest.manage'));
 
 CREATE POLICY pack_inputs_staff_manage ON public.pack_inputs
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('harvest.manage'))
   WITH CHECK (app_private.current_staff_can('harvest.manage'));
 
 CREATE POLICY pack_outputs_staff_manage ON public.pack_outputs
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('harvest.manage'))
   WITH CHECK (app_private.current_staff_can('harvest.manage'));
 
 -- Stock
 CREATE POLICY stock_items_staff_read ON public.stock_items
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('stock.read'));
 
 CREATE POLICY stock_items_staff_manage ON public.stock_items
-  FOR UPDATE TO authenticated
+  FOR UPDATE
   USING (app_private.current_staff_can('stock.manage'))
   WITH CHECK (app_private.current_staff_can('stock.manage'));
 
 CREATE POLICY stock_movements_staff_read ON public.stock_movements
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('stock.read'));
 
 CREATE POLICY stock_reservations_staff_read ON public.stock_reservations
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('stock.read'));
 
 CREATE POLICY stock_allocations_staff_read ON public.stock_allocations
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('stock.read') OR app_private.current_staff_can('shipments.manage'));
 
 -- Delivery
 CREATE POLICY shipments_select_own_or_staff ON public.shipments
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (
     EXISTS (
       SELECT 1 FROM public.orders AS o
-       WHERE o.id = order_id AND o.user_id = (select auth.uid())
+       WHERE o.id = order_id AND o.user_id = app_private.current_user_id()
     )
     OR app_private.current_staff_can('orders.read')
     OR app_private.current_staff_can('shipments.manage')
   );
 
 CREATE POLICY shipments_staff_manage ON public.shipments
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('shipments.manage'))
   WITH CHECK (app_private.current_staff_can('shipments.manage'));
 
 CREATE POLICY shipment_lines_select_own_or_staff ON public.shipment_lines
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (
     EXISTS (
       SELECT 1
         FROM public.shipments AS s
         JOIN public.orders AS o ON o.id = s.order_id
-       WHERE s.id = shipment_id AND o.user_id = (select auth.uid())
+       WHERE s.id = shipment_id AND o.user_id = app_private.current_user_id()
     )
     OR app_private.current_staff_can('shipments.manage')
   );
 
 CREATE POLICY shipment_lines_staff_manage ON public.shipment_lines
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('shipments.manage'))
   WITH CHECK (app_private.current_staff_can('shipments.manage'));
 
 CREATE POLICY delivery_events_select_own_or_staff ON public.delivery_events
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (
     EXISTS (
       SELECT 1
         FROM public.shipments AS s
         JOIN public.orders AS o ON o.id = s.order_id
-       WHERE s.id = shipment_id AND o.user_id = (select auth.uid())
+       WHERE s.id = shipment_id AND o.user_id = app_private.current_user_id()
     )
     OR app_private.current_staff_can('shipments.manage')
   );
 
 CREATE POLICY delivery_events_staff_manage ON public.delivery_events
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('shipments.manage'))
   WITH CHECK (app_private.current_staff_can('shipments.manage'));
 
 -- Operations / RBAC / Audit
 CREATE POLICY roles_staff_read ON public.roles
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('staff.roles.manage') OR app_private.current_staff_can('audit.read'));
 
 CREATE POLICY permissions_staff_read ON public.permissions
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('staff.roles.manage') OR app_private.current_staff_can('audit.read'));
 
 CREATE POLICY role_permissions_staff_read ON public.role_permissions
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('staff.roles.manage') OR app_private.current_staff_can('audit.read'));
 
 CREATE POLICY staff_role_assignments_select_own_or_admin ON public.staff_role_assignments
-  FOR SELECT TO authenticated
-  USING ((select auth.uid()) = user_id OR app_private.current_staff_can('staff.roles.manage'));
+  FOR SELECT
+  USING (app_private.current_user_id() = user_id OR app_private.current_staff_can('staff.roles.manage'));
 
 CREATE POLICY staff_role_assignments_admin_manage ON public.staff_role_assignments
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('staff.roles.manage'))
   WITH CHECK (app_private.current_staff_can('staff.roles.manage'));
 
 CREATE POLICY staff_permission_overrides_select_own_or_admin ON public.staff_permission_overrides
-  FOR SELECT TO authenticated
-  USING ((select auth.uid()) = user_id OR app_private.current_staff_can('staff.roles.manage'));
+  FOR SELECT
+  USING (app_private.current_user_id() = user_id OR app_private.current_staff_can('staff.roles.manage'));
 
 CREATE POLICY staff_permission_overrides_admin_manage ON public.staff_permission_overrides
-  FOR ALL TO authenticated
+  FOR ALL
   USING (app_private.current_staff_can('staff.roles.manage'))
   WITH CHECK (app_private.current_staff_can('staff.roles.manage'));
 
--- Append-only audit_events: NO UPDATE or DELETE policies permitted
+-- Append-only audit_events: ZERO UPDATE or DELETE policies permitted
 CREATE POLICY audit_events_staff_read ON public.audit_events
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('audit.read'));
 
 CREATE POLICY audit_events_staff_insert ON public.audit_events
-  FOR INSERT TO authenticated
-  WITH CHECK ((select auth.uid()) = actor_user_id AND app_private.has_staff_mfa());
+  FOR INSERT
+  WITH CHECK (
+    app_private.is_service_context()
+    OR (app_private.current_user_id() = actor_user_id AND app_private.has_staff_mfa())
+  );
 
 CREATE POLICY enquiries_select_own_or_staff ON public.enquiries
-  FOR SELECT TO authenticated
-  USING ((select auth.uid()) = user_id OR app_private.current_staff_can('enquiries.manage'));
+  FOR SELECT
+  USING (app_private.current_user_id() = user_id OR app_private.current_staff_can('enquiries.manage'));
 
 CREATE POLICY enquiries_insert_own ON public.enquiries
-  FOR INSERT TO authenticated
-  WITH CHECK ((select auth.uid()) = user_id);
+  FOR INSERT
+  WITH CHECK (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 CREATE POLICY enquiries_staff_update ON public.enquiries
-  FOR UPDATE TO authenticated
+  FOR UPDATE
   USING (app_private.current_staff_can('enquiries.manage'))
   WITH CHECK (app_private.current_staff_can('enquiries.manage'));
 
 CREATE POLICY channel_consents_select_own ON public.channel_consents
-  FOR SELECT TO authenticated
-  USING ((select auth.uid()) = user_id);
+  FOR SELECT
+  USING (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 CREATE POLICY channel_consents_insert_own ON public.channel_consents
-  FOR INSERT TO authenticated
-  WITH CHECK ((select auth.uid()) = user_id);
+  FOR INSERT
+  WITH CHECK (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 CREATE POLICY channel_consents_update_own ON public.channel_consents
-  FOR UPDATE TO authenticated
-  USING ((select auth.uid()) = user_id)
-  WITH CHECK ((select auth.uid()) = user_id);
+  FOR UPDATE
+  USING (app_private.current_user_id() = user_id OR app_private.is_service_context())
+  WITH CHECK (app_private.current_user_id() = user_id OR app_private.is_service_context());
 
 CREATE POLICY notification_jobs_ops_read ON public.notification_jobs
-  FOR SELECT TO authenticated
+  FOR SELECT
   USING (app_private.current_staff_can('system.ops'));

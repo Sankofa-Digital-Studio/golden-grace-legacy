@@ -13,15 +13,15 @@ function stripSqlComments(sql) {
 }
 
 async function loadAllMigrations() {
-  const migrationsDir = join(root, 'supabase', 'migrations');
+  const migrationsDir = join(root, 'db', 'migrations');
   const files = (await readdir(migrationsDir)).filter((f) => f.endsWith('.sql')).sort();
   const contents = await Promise.all(
     files.map((file) => readFile(join(migrationsDir, file), 'utf8'))
   );
-  return { files, rawSql: contents.join('\n\n'), cleanSql: stripSqlComments(contents.join('\n\n')) };
+  return { files, cleanSql: stripSqlComments(contents.join('\n\n')) };
 }
 
-test('all 37 Blueprint tables exist across 8 domains and enable RLS', async () => {
+test('all 37 Blueprint tables exist across 8 domains in Neon Postgres migrations and enable RLS', async () => {
   const { files, cleanSql } = await loadAllMigrations();
   assert.equal(files.length, 3);
 
@@ -48,14 +48,18 @@ test('all 37 Blueprint tables exist across 8 domains and enable RLS', async () =
   assert.equal(rlsTables.size, 37);
 });
 
-test('SQL policies avoid user_metadata and deprecated auth.role()', async () => {
+test('SQL migrations are pure portable Postgres (zero Supabase auth.* or user_metadata)', async () => {
   const { cleanSql } = await loadAllMigrations();
+
+  assert.equal(cleanSql.includes("current_setting('app.current_user_id', true)"), true);
+  assert.equal(/\bauth\.(?:uid|jwt|users|role)\b/i.test(cleanSql), false);
+  assert.equal(/\buser_metadata\b|\braw_user_meta_data\b/i.test(cleanSql), false);
+
   const policies = cleanSql.match(/\bCREATE\s+POLICY\b[\s\S]*?;/gi) || [];
   assert.ok(policies.length >= 37, 'Expected comprehensive RLS policies across all tables');
 
   for (const stmt of policies) {
-    assert.equal(/\buser_metadata\b|\braw_user_meta_data\b/i.test(stmt), false, stmt);
-    assert.equal(/\bauth\.role\s*\(/i.test(stmt), false, stmt);
+    assert.equal(/\bTO\s+(?:anon|authenticated)\b/i.test(stmt), false, `Supabase role in policy: ${stmt}`);
     if (/\bFOR\s+UPDATE\b/i.test(stmt)) {
       assert.equal(/\bUSING\s*\(/i.test(stmt), true, `UPDATE policy missing USING: ${stmt}`);
       assert.equal(/\bWITH\s+CHECK\s*\(/i.test(stmt), true, `UPDATE policy missing WITH CHECK: ${stmt}`);
@@ -80,7 +84,7 @@ test('all 7 roles, integrity triggers, and atomic FOR UPDATE reservation exist i
   assert.equal(cleanSql.includes('token_digest text NOT NULL UNIQUE'), true);
 });
 
-test('vercel.json, .env.example, supabase/config.toml, and supabase/seed.sql are configured', async () => {
+test('vercel.json, .env.example, and db/seed.sql are configured for Neon Postgres', async () => {
   const vercelCfg = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
   assert.deepEqual(vercelCfg.regions, ['cpt1']);
   assert.equal(vercelCfg.rewrites[0].source, '/api/v1/health');
@@ -97,27 +101,23 @@ test('vercel.json, .env.example, supabase/config.toml, and supabase/seed.sql are
     ),
     true
   );
+  const cspHeader = globalHeaders.find((h) => h.key.toLowerCase() === 'content-security-policy');
+  assert.equal(cspHeader.value.includes('supabase.co'), false);
 
   const envExample = await readFile(join(root, '.env.example'), 'utf8');
   for (const key of [
     'DEPLOYMENT_ENV',
     'CANONICAL_ORIGIN',
-    'APPROVED_SUPABASE_PROJECT_REF',
-    'SUPABASE_URL',
-    'SUPABASE_SECRET_KEY',
-    'VITE_SUPABASE_URL',
-    'VITE_SUPABASE_PUBLISHABLE_KEY',
+    'APPROVED_DB_HOST',
+    'DATABASE_URL',
+    'DATABASE_URL_UNPOOLED',
     'PAYSTACK_SECRET_KEY',
     'VITE_PAYSTACK_PUBLIC_KEY',
   ]) {
     assert.equal(envExample.includes(`${key}=`), true, `Missing ${key} in .env.example`);
   }
 
-  const configToml = await readFile(join(root, 'supabase', 'config.toml'), 'utf8');
-  assert.equal(configToml.includes('major_version = 15'), true);
-  assert.equal(configToml.includes('[auth.mfa.totp]'), true);
-
-  const seedSql = await readFile(join(root, 'supabase', 'seed.sql'), 'utf8');
+  const seedSql = await readFile(join(root, 'db', 'seed.sql'), 'utf8');
   assert.equal(seedSql.includes('DFS194-TEST'), true);
   assert.equal(seedSql.includes('50000'), true);
   assert.equal(seedSql.includes('13000'), true);
