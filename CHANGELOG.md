@@ -22,6 +22,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.2] - 2026-12-16
+
+### Added
+- **Phase 0 Baseline Record** (`docs/PHASE_0_BASELINE.md`): Recorded `5a651dc` (`v1.4.1`) production parity, live apex/`www` probes, legacy Vercel alias `404` observation, and pending Phase 2–3 owner decisions.
+- **API Routing Boundary & Health Route** (`vercel.json`, `api/v1/health.js`, `api/[...path].js`): Excluded `/api/*` from the SPA catch-all rewrite and added a JSON `404` catch-all plus `GET /api/v1/health`.
+- **Delivery Address Validation & Versioned Cart Storage** (`src/utils/retail-checkout.js`, `src/utils/cart-storage.js`): Added integer-cent pricing calculations, South African province/postal-code delivery validation, and schema-versioned (`v2`) `localStorage` serialization with live catalogue repricing.
+
+### Changed
+- **Storefront & Checkout Remediation** (`src/components/layout/footer.jsx`, `src/components/ui/sticky-mobile-cart-bar.jsx`, `src/components/common/whatsapp-widget.jsx`, `src/pages/home-page/sections/collection.jsx`, `src/pages/home-page/sections/cart.jsx`, `src/utils/paystack.js`): Aligned footer delivery threshold to `R500` (`R75` below `R500`), corrected `goldengracelegacy.co.za` domain labels, removed generic social links until verified, wired footer policy modals, resolved mobile quick-add/WhatsApp overlap, labeled the `40g` quick-add taster clearly, replaced the empty bag copy with `"Your bag is empty"` / `"Shop honey"`, kept street addresses private in WhatsApp drafts, and disabled simulated payment in browser `PROD` builds.
+
 ## [1.4.1] - 2026-12-15
 
 ### Added

@@ -3,11 +3,11 @@
 **Document Owner**: Release & Changelog Specialist, Lead Systems & Growth Engineering  
 **Repository**: `golden-grace-legacy` (`goldengracelegacy/golden-grace-honey`)  
 **Canonical Production URL**: [https://goldengracelegacy.co.za](https://goldengracelegacy.co.za)  
-**Production Vercel Canonical**: [https://goldengracelegacy.vercel.app](https://goldengracelegacy.vercel.app)  
-**Staging & Preview Deployment**: [https://golden-grace-legacy.vercel.app](https://golden-grace-legacy.vercel.app)  
-**Current Active Version**: `v1.4.1`  
-**Latest Production Commit**: `57cc6cc` (pending PR #36)  
-**Last Verified Date**: 15 December 2026
+**Production Vercel Canonical**: [https://goldengracelegacy.co.za](https://goldengracelegacy.co.za)  
+**Staging & Preview Deployment**: [https://goldengrace-preview.vercel.app](https://goldengrace-preview.vercel.app) *(returned `404` on 2026-12-25; re-verify alias in Vercel)*  
+**Current Active Version**: `v1.4.2`  
+**Latest Production Commit**: `5a651dc` (pending Phase 0–1 PR)  
+**Last Verified Date**: 16 December 2026
 
 ---
 
@@ -35,7 +35,8 @@ The candidate includes reviewed catalogue imagery and retail checkout updates fo
 | **v1.0.1 - v1.0.2** | 2026-01-14 – 2026-07-15 | `970602b` | **Interactive Authenticity & Sensory Suite**: Viscosity physics simulator (`ViscosityPour`), bio-acoustic hive hum (`TerroirCompass`), DALRRD DFS194 regulatory certification display, animated marquee trust bar, 3 empirical purity tests (Thumb, Water, Heat), Forager narrative loader. |
 | **v1.1.0** | 2026-10-20 | `ce3ca1a` | **Storefront Re-Architecture & Sovereign Hierarchy**: Elevation of *Golden Grace Legacy* as primary parent brand with *Honey* as luxury product line; 1Grid custom domain integration (`goldengracelegacy.co.za`); official email routing (`info@` and `grace@goldengracelegacy.co.za`); Kingdom Nexus terroir telemetry. |
 | **v1.1.1** | 2026-10-21 | `ec942cd` | **Universal Navigation, Bandwidth Gating & Quality Gates**: Ambient `TopProgressBar` (250ms transition), sticky backward navigation headers, browser history synchronization (`pushState`/`popstate`), bandwidth adaptive gating (`shouldDisableAutoplay`), high-contrast honeycomb favicon suite, pure catalog decoupling, 100% line coverage test suite. |
-| **v1.4.1** | 2026-12-15 | `PR #36` | **Sankofa Release Governance, Security, PWA & Web Guidance Hardening**: Added repository security/community governance and SSRF-safe smoke workflow, relocated internal HTML tools out of `public/`, added CSP & SW cache headers, upgraded modals to native `<dialog>`, hardened `public/sw.js` & `site.webmanifest`, removed initial splash curtain, added Web Audio teardown, and hardened `SCHEMA_AND_RLS.sql`. |
+| **v1.4.2** | 2026-12-16 | `feat/phase-0-1` | **Phase 0 Baseline & Phase 1 Storefront Remediation**: Recorded `docs/PHASE_0_BASELINE.md`, excluded `/api/*` from SPA rewrites with JSON 404 + `/api/v1/health`, migrated cart calculations to integer cents, added `v2` cart storage repricing, enforced SA delivery address validation, wired footer policies, fixed footer domain/R500 text, and eliminated mobile quick-add/WhatsApp overlap. |
+| **v1.4.1** | 2026-12-15 | `5a651dc` | **Sankofa Release Governance, Security, PWA & Web Guidance Hardening**: Added repository security/community governance and SSRF-safe smoke workflow, relocated internal HTML tools out of `public/`, added CSP & SW cache headers, upgraded modals to native `<dialog>`, hardened `public/sw.js` & `site.webmanifest`, removed initial splash curtain, added Web Audio teardown, and hardened `SCHEMA_AND_RLS.sql`. |
 | **v1.2.0** | 2026-10-23 | `b9ecebf` | **Commercial Online Store Pivot**: Instant 1-Click Paystack Gateway (Card, Capitec Pay, Apple Pay), sticky mobile Add-to-Bag bar, live batch scarcity countdown meters, post-checkout automated WhatsApp waybill hook, Free State Terroir Sampling Duo, PWA offline service worker, Google Rich Snippets structured data, seasonal waitlist modal, restoration of 17 modular Sankofa components, 25 high-resolution harvest media assets. |
 
 ---

@@ -1,20 +1,36 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 
 import { resolveProductOption } from '../data/shop-products';
-import { isServiceEnquiry, retailCartItems } from '../utils/retail-checkout';
+import { isServiceEnquiry } from '../utils/retail-checkout';
+import {
+  CART_STORAGE_KEY,
+  rehydrateStoredCart,
+  serializeCartForStorage,
+} from '../utils/cart-storage';
 
 const CartContext = createContext();
-const CART_STORAGE_KEY = 'golden-grace-cart';
 
-const readStoredCart = () => {
-  if (typeof window === 'undefined') return [];
+const readInitialCartState = () => {
+  if (typeof window === 'undefined') {
+    return {
+      items: [],
+      savedServiceWasRemoved: false,
+      priceChanges: [],
+      unavailableItems: [],
+    };
+  }
 
   try {
     const storedCart = window.localStorage.getItem(CART_STORAGE_KEY);
     const parsedCart = storedCart ? JSON.parse(storedCart) : [];
-    return Array.isArray(parsedCart) ? parsedCart : [];
+    return rehydrateStoredCart(parsedCart);
   } catch {
-    return [];
+    return {
+      items: [],
+      savedServiceWasRemoved: false,
+      priceChanges: [],
+      unavailableItems: [],
+    };
   }
 };
 
@@ -22,13 +38,12 @@ const isSameLineItem = (item, id, selectedSize) =>
   item.id === id && item.selectedSize === selectedSize;
 
 export const CartProvider = ({ children }) => {
-  const [savedCart] = useState(readStoredCart);
-  const [cart, setCart] = useState(() => retailCartItems(savedCart));
-  const savedServiceWasRemoved = savedCart.some(isServiceEnquiry);
+  const [initialState] = useState(readInitialCartState);
+  const [cart, setCart] = useState(() => initialState.items);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(serializeCartForStorage(cart)));
     } catch {
       // A blocked or full storage quota must not break ordering.
     }
@@ -74,7 +89,18 @@ export const CartProvider = ({ children }) => {
   const clearCart = () => setCart([]);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, updateQuantity, removeFromCart, clearCart, savedServiceWasRemoved }}>
+    <CartContext.Provider
+      value={{
+        cart,
+        addToCart,
+        updateQuantity,
+        removeFromCart,
+        clearCart,
+        savedServiceWasRemoved: initialState.savedServiceWasRemoved,
+        priceChanges: initialState.priceChanges,
+        unavailableItems: initialState.unavailableItems,
+      }}
+    >
       {children}
     </CartContext.Provider>
   );

@@ -37,7 +37,7 @@ export const WhatsAppWidget = () => {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end">
+    <div className="fixed bottom-3 right-3 md:bottom-6 md:right-6 z-40 flex flex-col items-end">
       {/* 1. SHORTCUT POPUP CARD */}
       {isOpen && (
         <div
