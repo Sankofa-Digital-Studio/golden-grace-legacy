@@ -100,6 +100,10 @@ test('vercel.json, .env.example, and db/seed.sql are configured for Neon Postgre
     '/api/v1/orders/:id/payment',
     '/api/v1/webhooks/payments',
     '/api/v1/staff/orders/:id/events',
+    '/api/v1/tracking/recover',
+    '/api/v1/me/orders',
+    '/api/v1/staff/dashboard',
+    '/api/v1/staff/packing-runs',
   ]) {
     const idx = vercelCfg.rewrites.findIndex((r) => r.source === required);
     assert.ok(idx >= 0 && idx < apiNotFoundIdx, `${required} must be routed before /api/(.*)`);

@@ -28,6 +28,22 @@
       "destination": "/api/v1/staff-order-events?id=:id"
     },
     {
+      "source": "/api/v1/tracking/recover",
+      "destination": "/api/v1/tracking/recover"
+    },
+    {
+      "source": "/api/v1/me/orders",
+      "destination": "/api/v1/me/orders"
+    },
+    {
+      "source": "/api/v1/staff/dashboard",
+      "destination": "/api/v1/staff/dashboard"
+    },
+    {
+      "source": "/api/v1/staff/packing-runs",
+      "destination": "/api/v1/staff/packing-runs"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/not-found"
     },
